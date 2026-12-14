@@ -12,7 +12,7 @@ class Member(
         const val PASSWORD_MAX_BYTES = 72
 
         fun validName(raw: String): String = raw.trim().also {
-            requireInput(it.isNotEmpty() && it.length <= NAME_MAX_LENGTH) { "이름은 1~${NAME_MAX_LENGTH}자여야 합니다" }
+            requireInput(it.codePoints().anyMatch(Character::isLetterOrDigit) && it.length <= NAME_MAX_LENGTH) { "이름은 글자나 숫자를 포함해 1~${NAME_MAX_LENGTH}자여야 합니다" }
         }
 
         fun requireValidPassword(raw: String) {

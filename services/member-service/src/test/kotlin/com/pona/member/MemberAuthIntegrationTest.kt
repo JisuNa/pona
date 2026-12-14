@@ -54,6 +54,20 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     }
 
     @Test
+    fun `글자나 숫자가 없는 이름은 400으로 거절한다`() {
+        listOf("\\u200B", "\\u0301").forEach { name ->
+            mockMvc.post("/members") {
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"email":"blank@example.com","password":"password123","name":"$name"}"""
+            }.andExpect { status { isBadRequest() } }
+        }
+        mockMvc.post("/members") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"supplementary@example.com","password":"password123","name":"𠮷"}"""
+        }.andExpect { status { isCreated() } }
+    }
+
+    @Test
     fun `로그인 비밀번호는 UTF-8 72바이트까지만 받아 BCrypt 절단 비교를 막는다`() {
         val password72 = "가".repeat(24)
         mockMvc.post("/members") {
