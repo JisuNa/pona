@@ -27,12 +27,26 @@ dependencies {
     implementation("org.jetbrains.exposed:exposed-spring-boot4-starter:1.6.1") {
         exclude(group = "org.jetbrains.exposed", module = "exposed-dao") // DSL only
     }
+    implementation("org.springframework.security:spring-security-crypto")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11.1")
     runtimeOnly("com.mysql:mysql-connector-j")
     runtimeOnly("org.flywaydb:flyway-mysql")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:testcontainers-mysql")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.jetbrains.exposed:exposed-migration-jdbc:1.6.1")
+    testImplementation("com.tngtech.archunit:archunit:1.5.1")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 kotlin {
     compilerOptions {
         freeCompilerArgs.addAll("-Xjsr305=strict")
     }
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
 }

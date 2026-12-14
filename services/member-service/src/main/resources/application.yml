@@ -5,3 +5,12 @@ spring:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${MYSQL_DATABASE:member}
     username: ${MYSQL_USER:member}
     password: ${MYSQL_PASSWORD}
+  mvc:
+    problemdetails:
+      enabled: true
+
+jwt:
+  private-key: ${JWT_PRIVATE_KEY:}
+  issuer: ${JWT_ISSUER:pona-member-service}
+  audience: ${JWT_AUDIENCE:pona}
+  access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
