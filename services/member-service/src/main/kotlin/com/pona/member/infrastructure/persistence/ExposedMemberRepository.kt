@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 
 object Members : Table("members") {
     val id = long("id").autoIncrement()
@@ -36,6 +37,7 @@ class ExposedMemberRepository : MemberRepository {
         return Member(id, email, name, passwordHash)
     }
 
+    @Transactional(readOnly = true)
     override fun findByEmail(email: Email): Member? =
         Members.selectAll().where { Members.email eq email.value }.singleOrNull()?.let {
             Member(it[Members.id], Email.of(it[Members.email]), it[Members.name], it[Members.passwordHash])

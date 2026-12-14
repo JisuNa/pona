@@ -28,6 +28,12 @@ class JwtIssuer(
     @Value("\${jwt.audience}") private val audience: String,
     @Value("\${jwt.access-token-ttl}") val accessTokenTtl: Duration,
 ) {
+    init {
+        check(issuer.isNotBlank()) { "jwt.issuer(JWT_ISSUER) 가 비어 있습니다" }
+        check(audience.isNotBlank()) { "jwt.audience(JWT_AUDIENCE) 가 비어 있습니다" }
+        check(accessTokenTtl >= Duration.ofSeconds(1)) { "jwt.access-token-ttl(JWT_ACCESS_TOKEN_TTL) 은 1초 이상이어야 합니다" }
+    }
+
     private val key = parseRsaKey(privateKeyPem)
     private val signer = RSASSASigner(key)
 

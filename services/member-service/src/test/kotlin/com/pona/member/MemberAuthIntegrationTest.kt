@@ -54,6 +54,22 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     }
 
     @Test
+    fun `로그인 비밀번호는 UTF-8 72바이트까지만 받아 BCrypt 절단 비교를 막는다`() {
+        val password72 = "가".repeat(24) // 72바이트
+        mockMvc.post("/members") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"bound@example.com","password":"$password72","name":"경계"}"""
+        }.andExpect { status { isCreated() } }
+
+        fun login(password: String) = mockMvc.post("/auth/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"bound@example.com","password":"$password"}"""
+        }
+        login(password72).andExpect { status { isOk() } }
+        login(password72 + "a").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
     fun `가입 후 로그인한 토큰은 JWKS 공개 키로 서명 검증된다`() {
         val signUp = """{"email":" Flow@Example.com ","password":"password123","name":"테스터"}"""
         mockMvc.post("/members") { contentType = MediaType.APPLICATION_JSON; content = signUp }
@@ -69,7 +85,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
             .andReturn().response.contentAsString
         val unknownEmail = login("nobody@example.com", "password123").andExpect { status { isUnauthorized() } }
             .andReturn().response.contentAsString
-        assertEquals(wrongPassword.replace("nobody", "x"), unknownEmail.replace("nobody", "x"))
+        assertEquals(wrongPassword, unknownEmail)
 
         val token = login("flow@example.com", "password123").andExpect { status { isOk() } }
             .andReturn().response.contentAsString.let { JsonPath.read<String>(it, "$.accessToken") }

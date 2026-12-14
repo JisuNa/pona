@@ -2,6 +2,7 @@ package com.pona.member.infrastructure.web
 
 import com.pona.member.application.MemberService
 import com.pona.member.domain.DuplicateEmailException
+import com.pona.member.domain.InvalidInputException
 import com.pona.member.infrastructure.security.JwtIssuer
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
@@ -18,10 +19,11 @@ class MemberController(
     private val memberService: MemberService,
     private val jwtIssuer: JwtIssuer,
 ) {
-    data class SignUpRequest(val email: String, val password: String, val name: String)
-    data class LoginRequest(val email: String, val password: String)
+    // 비밀번호·토큰을 담는 DTO 는 toString() 으로 노출되지 않도록 data class 로 두지 않는다.
+    class SignUpRequest(val email: String, val password: String, val name: String)
+    class LoginRequest(val email: String, val password: String)
     data class MemberResponse(val id: Long, val email: String, val name: String)
-    data class TokenResponse(val accessToken: String, val tokenType: String, val expiresIn: Long)
+    class TokenResponse(val accessToken: String, val tokenType: String, val expiresIn: Long)
 
     @PostMapping("/members")
     @ResponseStatus(HttpStatus.CREATED)
@@ -40,7 +42,7 @@ class MemberController(
     fun jwks(): Map<String, Any> = jwtIssuer.jwkSet
 
     @ExceptionHandler
-    fun invalidInput(e: IllegalArgumentException): ProblemDetail =
+    fun invalidInput(e: InvalidInputException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
 
     @ExceptionHandler
