@@ -87,9 +87,9 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     fun `가입 후 로그인한 토큰은 JWKS 공개 키로 서명 검증된다`() {
         val signUp = """{"email":" Flow@Example.com ","password":"password123","name":"테스터"}"""
         mockMvc.post("/members") { contentType = MediaType.APPLICATION_JSON; content = signUp }
-            .andExpect { status { isCreated() }; jsonPath("$.email") { value("flow@example.com") } }
+            .andExpect { status { isCreated() }; jsonPath("$.data.email") { value("flow@example.com") }; jsonPath("$.code") { value("201.1") } }
         mockMvc.post("/members") { contentType = MediaType.APPLICATION_JSON; content = signUp }
-            .andExpect { status { isConflict() } }
+            .andExpect { status { isConflict() }; jsonPath("$.code") { value("MEMBER_002") } }
 
         fun login(email: String, password: String) = mockMvc.post("/auth/login") {
             contentType = MediaType.APPLICATION_JSON
@@ -102,7 +102,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
         assertEquals(wrongPassword, unknownEmail)
 
         val token = login("flow@example.com", "password123").andExpect { status { isOk() } }
-            .andReturn().response.contentAsString.let { JsonPath.read<String>(it, "$.accessToken") }
+            .andReturn().response.contentAsString.let { JsonPath.read<String>(it, "$.data.accessToken") }
         val jwks = mockMvc.get("/.well-known/jwks.json").andExpect { status { isOk() } }
             .andReturn().response.contentAsString.let(JWKSet::parse)
 

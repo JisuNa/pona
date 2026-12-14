@@ -6,6 +6,8 @@ import com.pona.member.interfaces.web.dto.LoginRequest
 import com.pona.member.interfaces.web.dto.MemberResponse
 import com.pona.member.interfaces.web.dto.SignUpRequest
 import com.pona.member.interfaces.web.dto.TokenResponse
+import com.pona.member.interfaces.web.response.SingleResponse
+import com.pona.member.interfaces.web.response.SuccessCode
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -20,14 +22,14 @@ class MemberController(
 ) {
     @PostMapping("/members")
     @ResponseStatus(HttpStatus.CREATED)
-    fun signUp(@RequestBody request: SignUpRequest): MemberResponse =
+    fun signUp(@RequestBody request: SignUpRequest): SingleResponse<MemberResponse> =
         memberFacade.signUp(request.email, request.password, request.name)
-            .let { MemberResponse(it.id, it.email.value, it.name) }
+            .let { SingleResponse(MemberResponse(it.id, it.email.value, it.name), SuccessCode.CREATED) }
 
     @PostMapping("/auth/login")
-    fun login(@RequestBody request: LoginRequest): TokenResponse {
+    fun login(@RequestBody request: LoginRequest): SingleResponse<TokenResponse> {
         val member = memberFacade.authenticate(request.email, request.password)
-        return TokenResponse(tokenIssuer.issue(member.id), "Bearer", tokenIssuer.accessTokenTtl.toSeconds())
+        return SingleResponse(TokenResponse(tokenIssuer.issue(member.id), "Bearer", tokenIssuer.accessTokenTtl.toSeconds()))
     }
 
     @GetMapping("/.well-known/jwks.json")

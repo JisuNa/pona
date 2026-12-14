@@ -1,7 +1,8 @@
 package com.pona.member.infrastructure.persistence
 
 import com.pona.member.domain.repository.MemberRepository
-import com.pona.member.domain.exception.DuplicateEmailException
+import com.pona.member.domain.exception.BaseException
+import com.pona.member.domain.exception.ErrorCode
 import com.pona.member.domain.model.Email
 import com.pona.member.domain.model.Member
 import org.jetbrains.exposed.v1.core.eq
@@ -21,7 +22,7 @@ class ExposedMemberRepository : MemberRepository {
                 it[Members.passwordHash] = passwordHash
             } get Members.id
         } catch (e: ExposedSQLException) {
-            if (e.errorCode == MYSQL_DUPLICATE_ENTRY) throw DuplicateEmailException()
+            if (e.errorCode == MYSQL_DUPLICATE_ENTRY) throw BaseException(ErrorCode.DUPLICATE_EMAIL)
             throw e
         }
         return Member(id, email, name, passwordHash)

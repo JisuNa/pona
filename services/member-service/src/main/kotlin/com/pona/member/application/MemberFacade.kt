@@ -1,6 +1,7 @@
 package com.pona.member.application
 
-import com.pona.member.application.exception.InvalidCredentialsException
+import com.pona.member.domain.exception.BaseException
+import com.pona.member.domain.exception.ErrorCode
 import com.pona.member.domain.model.Email
 import com.pona.member.domain.model.Member
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -21,9 +22,9 @@ class MemberFacade(
     }
 
     fun authenticate(email: String, password: String): Member {
-        if (password.encodeToByteArray().size > Member.PASSWORD_MAX_BYTES) throw InvalidCredentialsException()
+        if (password.encodeToByteArray().size > Member.PASSWORD_MAX_BYTES) throw BaseException(ErrorCode.INVALID_CREDENTIALS)
         val member = runCatching { Email.of(email) }.getOrNull()?.let { memberService.findByEmail(it) }
         val matched = passwordEncoder.matches(password, member?.passwordHash ?: dummyHash)
-        return member?.takeIf { matched } ?: throw InvalidCredentialsException()
+        return member?.takeIf { matched } ?: throw BaseException(ErrorCode.INVALID_CREDENTIALS)
     }
 }
