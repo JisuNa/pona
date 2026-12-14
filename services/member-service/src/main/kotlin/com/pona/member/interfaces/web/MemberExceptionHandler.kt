@@ -1,8 +1,8 @@
-package com.pona.member.infrastructure.web
+package com.pona.member.interfaces.web
 
 import com.pona.member.application.exception.InvalidCredentialsException
-import com.pona.member.domain.DuplicateEmailException
-import com.pona.member.domain.InvalidInputException
+import com.pona.member.domain.exception.DuplicateEmailException
+import com.pona.member.domain.exception.InvalidInputException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.web.bind.annotation.ExceptionHandler

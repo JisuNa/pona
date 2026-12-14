@@ -1,7 +1,7 @@
 package com.pona.member.infrastructure.persistence
 
-import com.pona.member.domain.Email
-import com.pona.member.domain.Member
+import com.pona.member.domain.model.Email
+import com.pona.member.domain.model.Member
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq

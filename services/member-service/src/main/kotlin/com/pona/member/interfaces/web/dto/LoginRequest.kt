@@ -1,3 +1,3 @@
-package com.pona.member.infrastructure.web.dto
+package com.pona.member.interfaces.web.dto
 
 class LoginRequest(val email: String, val password: String)

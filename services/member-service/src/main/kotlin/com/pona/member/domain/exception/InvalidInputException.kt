@@ -1,4 +1,4 @@
-package com.pona.member.domain
+package com.pona.member.domain.exception
 
 class InvalidInputException(message: String) : RuntimeException(message)
 

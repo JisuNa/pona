@@ -1,7 +1,7 @@
-package com.pona.member.application.port.out
+package com.pona.member.domain.repository
 
-import com.pona.member.domain.Email
-import com.pona.member.domain.Member
+import com.pona.member.domain.model.Email
+import com.pona.member.domain.model.Member
 
 interface MemberRepository {
     fun create(email: Email, name: String, passwordHash: String): Member

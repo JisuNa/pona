@@ -1,8 +1,8 @@
 package com.pona.member.application
 
 import com.pona.member.application.exception.InvalidCredentialsException
-import com.pona.member.domain.Email
-import com.pona.member.domain.Member
+import com.pona.member.domain.model.Email
+import com.pona.member.domain.model.Member
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 

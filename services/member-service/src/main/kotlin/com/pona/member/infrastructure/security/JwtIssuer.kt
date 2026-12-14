@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.KeyUse
 import com.nimbusds.jose.jwk.RSAKey
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
+import com.pona.member.application.port.out.TokenIssuer
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.security.KeyFactory
@@ -26,8 +27,8 @@ class JwtIssuer(
     @Value("\${jwt.private-key}") privateKeyPem: String,
     @Value("\${jwt.issuer}") private val issuer: String,
     @Value("\${jwt.audience}") private val audience: String,
-    @Value("\${jwt.access-token-ttl}") val accessTokenTtl: Duration,
-) {
+    @Value("\${jwt.access-token-ttl}") override val accessTokenTtl: Duration,
+) : TokenIssuer {
     init {
         check(issuer.isNotBlank()) { "jwt.issuer(JWT_ISSUER) 가 비어 있습니다" }
         check(audience.isNotBlank()) { "jwt.audience(JWT_AUDIENCE) 가 비어 있습니다" }
@@ -37,9 +38,9 @@ class JwtIssuer(
     private val key = parseRsaKey(privateKeyPem)
     private val signer = RSASSASigner(key)
 
-    val jwkSet: Map<String, Any> = JWKSet(key.toPublicJWK()).toJSONObject()
+    override val jwkSet: Map<String, Any> = JWKSet(key.toPublicJWK()).toJSONObject()
 
-    fun issue(memberId: Long): String {
+    override fun issue(memberId: Long): String {
         val now = Instant.now()
         val claims = JWTClaimsSet.Builder()
             .issuer(issuer)

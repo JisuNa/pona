@@ -1,9 +1,9 @@
 package com.pona.member.infrastructure.persistence
 
-import com.pona.member.application.port.out.MemberRepository
-import com.pona.member.domain.DuplicateEmailException
-import com.pona.member.domain.Email
-import com.pona.member.domain.Member
+import com.pona.member.domain.repository.MemberRepository
+import com.pona.member.domain.exception.DuplicateEmailException
+import com.pona.member.domain.model.Email
+import com.pona.member.domain.model.Member
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.insert

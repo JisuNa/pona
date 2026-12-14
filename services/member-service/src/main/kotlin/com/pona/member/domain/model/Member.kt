@@ -1,4 +1,6 @@
-package com.pona.member.domain
+package com.pona.member.domain.model
+
+import com.pona.member.domain.exception.requireInput
 
 class Member(
     val id: Long,

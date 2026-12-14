@@ -1,8 +1,8 @@
 package com.pona.member.application
 
-import com.pona.member.application.port.out.MemberRepository
-import com.pona.member.domain.Email
-import com.pona.member.domain.Member
+import com.pona.member.domain.repository.MemberRepository
+import com.pona.member.domain.model.Email
+import com.pona.member.domain.model.Member
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
