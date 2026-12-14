@@ -27,6 +27,7 @@ dependencies {
     implementation("org.jetbrains.exposed:exposed-spring-boot4-starter:1.6.1") {
         exclude(group = "org.jetbrains.exposed", module = "exposed-dao")
     }
+    implementation("org.jetbrains.exposed:exposed-java-time:1.6.1")
     implementation("org.springframework.security:spring-security-crypto")
     implementation("com.nimbusds:nimbus-jose-jwt:10.11.1")
     runtimeOnly("com.mysql:mysql-connector-j")
