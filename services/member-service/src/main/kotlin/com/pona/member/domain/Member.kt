@@ -9,7 +9,7 @@ class Member(
     companion object {
         const val NAME_MAX_LENGTH = 50
         const val PASSWORD_MIN_LENGTH = 8
-        const val PASSWORD_MAX_BYTES = 72 // BCrypt 입력 한계
+        const val PASSWORD_MAX_BYTES = 72
 
         fun validName(raw: String): String = raw.trim().also {
             requireInput(it.isNotEmpty() && it.length <= NAME_MAX_LENGTH) { "이름은 1~${NAME_MAX_LENGTH}자여야 합니다" }
@@ -27,7 +27,6 @@ class Member(
 value class Email private constructor(val value: String) {
     companion object {
         const val MAX_LENGTH = 255
-        // 도메인은 점으로 구분된 비어 있지 않은 라벨 2개 이상 (빈 라벨, 끝의 점 거부)
         private val FORMAT = Regex("""^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$""")
 
         fun of(raw: String): Email = raw.trim().lowercase().let {
@@ -37,7 +36,6 @@ value class Email private constructor(val value: String) {
     }
 }
 
-/** 사용자 입력 검증 실패. 메시지는 응답에 그대로 노출된다. */
 class InvalidInputException(message: String) : RuntimeException(message)
 
 private inline fun requireInput(valid: Boolean, message: () -> String) {

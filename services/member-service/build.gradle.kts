@@ -25,7 +25,7 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.exposed:exposed-spring-boot4-starter:1.6.1") {
-        exclude(group = "org.jetbrains.exposed", module = "exposed-dao") // DSL only
+        exclude(group = "org.jetbrains.exposed", module = "exposed-dao")
     }
     implementation("org.springframework.security:spring-security-crypto")
     implementation("com.nimbusds:nimbus-jose-jwt:10.11.1")

@@ -55,7 +55,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
 
     @Test
     fun `로그인 비밀번호는 UTF-8 72바이트까지만 받아 BCrypt 절단 비교를 막는다`() {
-        val password72 = "가".repeat(24) // 72바이트
+        val password72 = "가".repeat(24)
         mockMvc.post("/members") {
             contentType = MediaType.APPLICATION_JSON
             content = """{"email":"bound@example.com","password":"$password72","name":"경계"}"""

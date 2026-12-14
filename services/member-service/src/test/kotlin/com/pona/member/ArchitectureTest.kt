@@ -14,7 +14,7 @@ class ArchitectureTest {
                 "com.pona.member.domain..",
                 "kotlin..",
                 "java..",
-                "org.jetbrains.annotations..", // 컴파일러가 넣는 @NotNull 등
+                "org.jetbrains.annotations..",
             )
             .check(
                 ClassFileImporter()

@@ -19,7 +19,6 @@ class MemberController(
     private val memberService: MemberService,
     private val jwtIssuer: JwtIssuer,
 ) {
-    // 비밀번호·토큰을 담는 DTO 는 toString() 으로 노출되지 않도록 data class 로 두지 않는다.
     class SignUpRequest(val email: String, val password: String, val name: String)
     class LoginRequest(val email: String, val password: String)
     data class MemberResponse(val id: Long, val email: String, val name: String)

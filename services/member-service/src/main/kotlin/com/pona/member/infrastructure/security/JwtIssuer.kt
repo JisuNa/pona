@@ -37,7 +37,6 @@ class JwtIssuer(
     private val key = parseRsaKey(privateKeyPem)
     private val signer = RSASSASigner(key)
 
-    /** 공개 키만 담는다. */
     val jwkSet: Map<String, Any> = JWKSet(key.toPublicJWK()).toJSONObject()
 
     fun issue(memberId: Long): String {
@@ -54,7 +53,6 @@ class JwtIssuer(
     }
 
     private companion object {
-        /** PKCS#8 PEM. 줄바꿈 없이 한 줄로 넣거나 `\n` 이스케이프를 써도 된다. kid 는 공개 키 thumbprint(RFC 7638). */
         fun parseRsaKey(pem: String): RSAKey {
             check(pem.isNotBlank()) {
                 "JWT_PRIVATE_KEY 가 비어 있습니다. 서명 키 없이는 기동하지 않습니다 (.env.example 참고)"
