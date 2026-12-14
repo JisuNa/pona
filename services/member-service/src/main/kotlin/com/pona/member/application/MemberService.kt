@@ -6,13 +6,17 @@ import com.pona.member.domain.Email
 import com.pona.member.domain.Member
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 
 @Service
 class MemberService(
     private val members: MemberRepository,
     private val passwordEncoder: PasswordEncoder,
+    transactionManager: PlatformTransactionManager,
 ) {
+    private val readOnlyTx = TransactionTemplate(transactionManager).apply { isReadOnly = true }
     private val dummyHash = passwordEncoder.encode("timing-equalizer")
 
     @Transactional
@@ -25,7 +29,7 @@ class MemberService(
 
     fun authenticate(email: String, password: String): Member {
         if (password.encodeToByteArray().size > Member.PASSWORD_MAX_BYTES) throw InvalidCredentialsException()
-        val member = runCatching { Email.of(email) }.getOrNull()?.let(members::findByEmail)
+        val member = runCatching { Email.of(email) }.getOrNull()?.let { readOnlyTx.execute { _ -> members.findByEmail(it) } }
         val matched = passwordEncoder.matches(password, member?.passwordHash ?: dummyHash)
         return member?.takeIf { matched } ?: throw InvalidCredentialsException()
     }
