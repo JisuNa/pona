@@ -4,6 +4,10 @@ import com.pona.member.application.MemberService
 import com.pona.member.domain.DuplicateEmailException
 import com.pona.member.domain.InvalidInputException
 import com.pona.member.infrastructure.security.JwtIssuer
+import com.pona.member.infrastructure.web.dto.LoginRequest
+import com.pona.member.infrastructure.web.dto.MemberResponse
+import com.pona.member.infrastructure.web.dto.SignUpRequest
+import com.pona.member.infrastructure.web.dto.TokenResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -19,11 +23,6 @@ class MemberController(
     private val memberService: MemberService,
     private val jwtIssuer: JwtIssuer,
 ) {
-    class SignUpRequest(val email: String, val password: String, val name: String)
-    class LoginRequest(val email: String, val password: String)
-    data class MemberResponse(val id: Long, val email: String, val name: String)
-    class TokenResponse(val accessToken: String, val tokenType: String, val expiresIn: Long)
-
     @PostMapping("/members")
     @ResponseStatus(HttpStatus.CREATED)
     fun signUp(@RequestBody request: SignUpRequest): MemberResponse =
