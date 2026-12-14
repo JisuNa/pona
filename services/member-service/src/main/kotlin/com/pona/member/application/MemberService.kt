@@ -1,5 +1,6 @@
 package com.pona.member.application
 
+import com.pona.member.application.exception.InvalidCredentialsException
 import com.pona.member.application.port.out.MemberRepository
 import com.pona.member.domain.Email
 import com.pona.member.domain.Member
@@ -22,10 +23,10 @@ class MemberService(
         return members.create(validEmail, validName, passwordEncoder.encode(password)!!)
     }
 
-    fun authenticate(email: String, password: String): Member? {
-        if (password.encodeToByteArray().size > Member.PASSWORD_MAX_BYTES) return null
+    fun authenticate(email: String, password: String): Member {
+        if (password.encodeToByteArray().size > Member.PASSWORD_MAX_BYTES) throw InvalidCredentialsException()
         val member = runCatching { Email.of(email) }.getOrNull()?.let(members::findByEmail)
         val matched = passwordEncoder.matches(password, member?.passwordHash ?: dummyHash)
-        return member?.takeIf { matched }
+        return member?.takeIf { matched } ?: throw InvalidCredentialsException()
     }
 }
