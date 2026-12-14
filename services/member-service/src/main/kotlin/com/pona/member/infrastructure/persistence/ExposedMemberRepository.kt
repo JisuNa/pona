@@ -25,12 +25,12 @@ class ExposedMemberRepository : MemberRepository {
             if (e.errorCode == MYSQL_DUPLICATE_ENTRY) throw BaseException(ErrorCode.DUPLICATE_EMAIL)
             throw e
         }
-        return Member(id, email, name, passwordHash)
+        return Member(id.toLong(), email, name, passwordHash)
     }
 
     override fun findByEmail(email: Email): Member? =
         Members.selectAll().where { Members.email eq email.value }.singleOrNull()?.let {
-            Member(it[Members.id], Email.of(it[Members.email]), it[Members.name], it[Members.passwordHash])
+            Member(it[Members.id].toLong(), Email.of(it[Members.email]), it[Members.name], it[Members.passwordHash])
         }
 
     private companion object {

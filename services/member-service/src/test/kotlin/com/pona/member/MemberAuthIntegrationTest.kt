@@ -64,7 +64,37 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
         mockMvc.post("/members") {
             contentType = MediaType.APPLICATION_JSON
             content = """{"email":"supplementary@example.com","password":"password123","name":"𠮷"}"""
-        }.andExpect { status { isCreated() } }
+        }.andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `요청 객체 검증에 실패하면 공통 에러 응답을 반환한다`() {
+        mockMvc.post("/members") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"valid@example.com","password":"password123","name":" "}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("INVALID_INPUT") }
+            jsonPath("$.message") { value("이름을 입력해야 합니다") }
+        }
+    }
+
+    @Test
+    fun `읽을 수 없는 요청 본문은 공통 에러 응답을 반환한다`() {
+        listOf(
+            """{"email":"valid@example.com","password":"password123"}""",
+            """{"email":null,"password":"password123","name":"이름"}""",
+            """{"email":""",
+        ).forEach { body ->
+            mockMvc.post("/members") {
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("INVALID_INPUT") }
+                jsonPath("$.message") { value("요청 본문을 읽을 수 없습니다. 필수 값과 JSON 형식을 확인해 주세요") }
+            }
+        }
     }
 
     @Test
@@ -73,7 +103,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
         mockMvc.post("/members") {
             contentType = MediaType.APPLICATION_JSON
             content = """{"email":"bound@example.com","password":"$password72","name":"경계"}"""
-        }.andExpect { status { isCreated() } }
+        }.andExpect { status { isOk() } }
 
         fun login(password: String) = mockMvc.post("/auth/login") {
             contentType = MediaType.APPLICATION_JSON
@@ -87,9 +117,9 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     fun `가입 후 로그인한 토큰은 JWKS 공개 키로 서명 검증된다`() {
         val signUp = """{"email":" Flow@Example.com ","password":"password123","name":"테스터"}"""
         mockMvc.post("/members") { contentType = MediaType.APPLICATION_JSON; content = signUp }
-            .andExpect { status { isCreated() }; jsonPath("$.data.email") { value("flow@example.com") }; jsonPath("$.code") { value("201.1") } }
+            .andExpect { status { isOk() }; jsonPath("$.code") { value("200.1") }; jsonPath("$.data") { doesNotExist() } }
         mockMvc.post("/members") { contentType = MediaType.APPLICATION_JSON; content = signUp }
-            .andExpect { status { isConflict() }; jsonPath("$.code") { value("MEMBER_002") } }
+            .andExpect { status { isConflict() }; jsonPath("$.code") { value("DUPLICATE_EMAIL") } }
 
         fun login(email: String, password: String) = mockMvc.post("/auth/login") {
             contentType = MediaType.APPLICATION_JSON

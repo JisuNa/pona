@@ -5,5 +5,4 @@ enum class SuccessCode(
     val message: String,
 ) {
     OK("200.1", "ok"),
-    CREATED("201.1", "created"),
 }
