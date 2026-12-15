@@ -21,7 +21,7 @@ class ProductRepositoryAdapter(
         val conditions = listOfNotNull(
             productEntity.status.eq(ProductStatus.ON_SALE),
             categoryId?.let { productEntity.categoryId.eq(it) },
-            keyword?.let { productEntity.name.like("%${it.replace("!", "!!").replace("%", "!%").replace("_", "!_")}%", '!') },
+            keyword?.let { productEntity.name.contains(it) },
         ).toTypedArray()
         val items = queryFactory
             .select(
