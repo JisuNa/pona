@@ -15,7 +15,8 @@ class ProductOptionEntity(
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long = 0
+    var id: Long? = null
+        protected set
 
-    fun toDomain(): Product.Option = Product.Option(id, name, price)
+    fun toDomain(): Product.Option = Product.Option(checkNotNull(id), name, price)
 }

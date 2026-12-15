@@ -23,7 +23,8 @@ class ProductEntity(
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long = 0
+    var id: Long? = null
+        protected set
 
-    fun toDomain(): Product = Product(id, categoryId, name, description, status, options.map { it.toDomain() })
+    fun toDomain(): Product = Product(checkNotNull(id), categoryId, name, description, status, options.map { it.toDomain() })
 }
