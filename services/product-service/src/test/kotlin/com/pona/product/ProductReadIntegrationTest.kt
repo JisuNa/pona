@@ -125,6 +125,17 @@ class ProductReadIntegrationTest(
     }
 
     @Test
+    fun `옵션이 없는 상품은 목록과 전체 개수에서 함께 제외된다`() {
+        insertProduct(6, 10, "옵션 없는 셔츠", prices = emptyList())
+        mockMvc.get("/products") { param("size", "2") }.andExpect {
+            status { isOk() }
+            jsonPath("$.data.items[*].id") { value(contains(5, 4)) }
+            jsonPath("$.data.totalElements") { value(4) }
+            jsonPath("$.data.totalPages") { value(2) }
+        }
+    }
+
+    @Test
     fun `검색 결과가 없으면 빈 페이지를 반환한다`() {
         mockMvc.get("/products") { param("keyword", "없는 상품") }.andExpect {
             status { isOk() }

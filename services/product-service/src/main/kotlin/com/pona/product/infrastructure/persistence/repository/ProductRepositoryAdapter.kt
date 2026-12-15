@@ -42,7 +42,10 @@ class ProductRepositoryAdapter(
             .limit(query.size.toLong())
             .fetch()
         val page = PageableExecutionUtils.getPage(items, PageRequest.of(query.page, query.size)) {
-            queryFactory.select(productEntity.count()).from(productEntity).where(*conditions).fetchOne() ?: 0
+            queryFactory.select(productEntity.countDistinct()).from(productEntity)
+                .join(productEntity.options, productOptionEntity)
+                .where(*conditions)
+                .fetchOne() ?: 0
         }
         return ProductPage(page.content, query, page.totalElements)
     }
@@ -51,6 +54,7 @@ class ProductRepositoryAdapter(
         .selectFrom(productEntity)
         .leftJoin(productEntity.options, productOptionEntity).fetchJoin()
         .where(productEntity.id.eq(id), productEntity.status.eq(ProductStatus.ON_SALE))
+        .orderBy(productOptionEntity.id.asc())
         .fetchOne()
         ?.toDomain()
 }
