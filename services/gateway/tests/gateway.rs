@@ -11,6 +11,7 @@ use rsa::{PrivateKey, pkcs1::EncodeRsaPrivateKey, traits::PublicKeyParts};
 use serde_json::{Value, json};
 use std::{
     convert::Infallible,
+    io::{Read, Write},
     sync::{Arc, LazyLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -215,4 +216,25 @@ async fn ambiguous_paths_are_not_forwarded() {
             "{path}"
         );
     }
+}
+
+#[tokio::test]
+async fn connect_is_not_forwarded() {
+    let url = gateway(upstream().await, 10).await;
+    let authorization = token("audience", 600, "test");
+    let request = format!(
+        "CONNECT /members/me?q=1 HTTP/1.1\r\nHost: x\r\nAuthorization: {authorization}\r\nConnection: close\r\n\r\n"
+    );
+    let addr = url.trim_start_matches("http://").to_owned();
+    let response = tokio::task::spawn_blocking(move || {
+        let mut stream = std::net::TcpStream::connect(addr).unwrap();
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        response
+    })
+    .await
+    .unwrap();
+    assert!(response.starts_with("HTTP/1.1 404"), "{response}");
+    assert!(response.contains(r#""code":"NOT_FOUND""#), "{response}");
 }

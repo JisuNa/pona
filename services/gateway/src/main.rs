@@ -4,6 +4,7 @@ use tokio::net::TcpListener;
 
 #[tokio::main]
 async fn main() {
+    tracing_subscriber::fmt().init();
     let config = Config::from_env();
     let listener = TcpListener::bind(&config.addr)
         .await

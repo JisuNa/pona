@@ -19,6 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::net::TcpListener;
+use tracing::{info, warn};
 
 const MEMBER_ID: HeaderName = HeaderName::from_static("x-member-id");
 
@@ -55,9 +56,13 @@ impl Gateway {
 
     pub async fn serve(self: Arc<Self>, listener: TcpListener) {
         loop {
-            let Ok((stream, peer)) = listener.accept().await else {
-                tokio::time::sleep(Duration::from_millis(100)).await;
-                continue;
+            let (stream, peer) = match listener.accept().await {
+                Ok(accepted) => accepted,
+                Err(error) => {
+                    warn!(error = %error, "accept failed");
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    continue;
+                }
             };
             let gateway = self.clone();
             tokio::spawn(async move {
@@ -68,19 +73,24 @@ impl Gateway {
                         let method = request.method().clone();
                         let path = request.uri().path().to_owned();
                         let response = gateway.handle(request, peer.ip()).await;
-                        println!(
-                            "method={method} path={path} status={status} duration_ms={duration_ms} peer={peer_ip}",
+                        info!(
+                            method = %method,
+                            path = %path,
                             status = response.status().as_u16(),
                             duration_ms = started.elapsed().as_millis(),
-                            peer_ip = peer.ip(),
+                            peer = %peer.ip(),
+                            "access"
                         );
                         Ok::<_, Infallible>(response)
                     }
                 });
-                let _ = http1::Builder::new()
+                if let Err(error) = http1::Builder::new()
                     .timer(TokioTimer::new())
                     .serve_connection(TokioIo::new(stream), service)
-                    .await;
+                    .await
+                {
+                    warn!(error = %error, peer = %peer.ip(), "connection failed");
+                }
             });
         }
     }
@@ -92,7 +102,7 @@ impl Gateway {
     ) -> Response<BoxBody<Bytes, hyper::Error>> {
         request.headers_mut().remove(MEMBER_ID);
         let path = request.uri().path();
-        if is_ambiguous(path) {
+        if request.method() == Method::CONNECT || is_ambiguous(path) {
             return error(
                 StatusCode::NOT_FOUND,
                 "NOT_FOUND",
@@ -193,11 +203,14 @@ impl Gateway {
                 remove_hop_by_hop(response.headers_mut());
                 response.map(|body| body.boxed())
             }
-            Err(_) => error(
-                StatusCode::BAD_GATEWAY,
-                "BAD_GATEWAY",
-                "서비스에 연결할 수 없습니다",
-            ),
+            Err(cause) => {
+                warn!(error = ?cause, "upstream request failed");
+                error(
+                    StatusCode::BAD_GATEWAY,
+                    "BAD_GATEWAY",
+                    "서비스에 연결할 수 없습니다",
+                )
+            }
         }
     }
 }
