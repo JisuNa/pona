@@ -3,8 +3,6 @@ package com.pona.product.infrastructure.persistence.entity
 import com.pona.product.domain.model.Product
 import com.pona.product.domain.model.ProductStatus
 import jakarta.persistence.Entity
-import jakarta.persistence.EnumType
-import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
@@ -21,7 +19,6 @@ class ProductEntity(
     private val categoryId: Long,
     private val name: String,
     private val description: String,
-    @Enumerated(EnumType.STRING)
     private val status: ProductStatus,
     @OneToMany
     @JoinColumn(name = "product_id", nullable = false)
