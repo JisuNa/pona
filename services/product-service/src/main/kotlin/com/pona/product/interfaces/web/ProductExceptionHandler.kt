@@ -2,7 +2,7 @@ package com.pona.product.interfaces.web
 
 import com.pona.product.domain.exception.BaseException
 import com.pona.product.domain.exception.ErrorCode
-import com.pona.product.interfaces.web.response.ErrorResponse
+import com.pona.product.interfaces.web.response.common.ErrorResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler

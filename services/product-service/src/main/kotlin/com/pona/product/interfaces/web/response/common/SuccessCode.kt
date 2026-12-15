@@ -1,4 +1,4 @@
-package com.pona.product.interfaces.web.response
+package com.pona.product.interfaces.web.response.common
 
 enum class SuccessCode(
     val code: String,

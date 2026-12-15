@@ -1,4 +1,4 @@
-package com.pona.product.interfaces.web.response
+package com.pona.product.interfaces.web.response.common
 
 data class ErrorResponse(
     val code: String,

@@ -1,4 +1,4 @@
-package com.pona.product.interfaces.web.dto
+package com.pona.product.interfaces.web.response
 
 import com.pona.product.domain.model.ProductPage
 
