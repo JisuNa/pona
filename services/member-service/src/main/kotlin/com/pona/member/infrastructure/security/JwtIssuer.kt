@@ -4,8 +4,6 @@ import com.nimbusds.jose.JOSEObjectType
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.RSASSASigner
-import com.nimbusds.jose.jwk.JWKSet
-import com.nimbusds.jose.jwk.KeyUse
 import com.nimbusds.jose.jwk.RSAKey
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
@@ -38,8 +36,6 @@ class JwtIssuer(
     private val key = parseRsaKey(privateKeyPem)
     private val signer = RSASSASigner(key)
 
-    override val jwkSet: Map<String, Any> = JWKSet(key.toPublicJWK()).toJSONObject()
-
     override fun issue(memberId: Long): String {
         val now = Instant.now()
         val claims = JWTClaimsSet.Builder()
@@ -67,8 +63,6 @@ class JwtIssuer(
             val public = factory.generatePublic(RSAPublicKeySpec(private.modulus, private.publicExponent)) as RSAPublicKey
             return RSAKey.Builder(public)
                 .privateKey(private)
-                .keyUse(KeyUse.SIGNATURE)
-                .algorithm(JWSAlgorithm.RS256)
                 .keyIDFromThumbprint()
                 .build()
         }
