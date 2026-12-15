@@ -8,6 +8,7 @@ import com.pona.member.interfaces.web.dto.TokenResponse
 import com.pona.member.interfaces.web.response.NoDataResponse
 import com.pona.member.interfaces.web.response.SingleResponse
 import jakarta.validation.Valid
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
@@ -28,4 +29,7 @@ class MemberController(
         val member = memberFacade.authenticate(request.email, request.password)
         return SingleResponse(TokenResponse(tokenIssuer.issue(member.id), "Bearer", tokenIssuer.accessTokenTtl.toSeconds()))
     }
+
+    @GetMapping("/.well-known/jwks.json")
+    fun jwks(): Map<String, Any> = tokenIssuer.jwkSet
 }
