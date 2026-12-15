@@ -6,9 +6,9 @@ spring:
     name: product-service
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/product
-    username: ${MYSQL_USER:member}
-    password: ${MYSQL_PASSWORD}
+    username: ${PRODUCT_MYSQL_USER:product_app}
+    password: ${PRODUCT_MYSQL_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
