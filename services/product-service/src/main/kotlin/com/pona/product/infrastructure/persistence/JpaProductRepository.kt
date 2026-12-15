@@ -1,22 +1,33 @@
 package com.pona.product.infrastructure.persistence
 
-import com.pona.product.domain.model.PageQuery
-import com.pona.product.domain.model.Product
-import com.pona.product.domain.model.ProductPage
 import com.pona.product.domain.model.ProductStatus
-import com.pona.product.domain.repository.ProductRepository
-import org.springframework.data.domain.PageRequest
-import org.springframework.stereotype.Repository
+import com.pona.product.domain.model.ProductSummary
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.repository.EntityGraph
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 
-@Repository
-class JpaProductRepository(
-    private val products: ProductEntityRepository,
-) : ProductRepository {
-    override fun findOnSale(categoryId: Long?, keyword: String?, query: PageQuery): ProductPage {
-        val pattern = keyword?.let { "%${it.replace("!", "!!").replace("%", "!%").replace("_", "!_")}%" }
-        val result = products.findOnSale(ProductStatus.ON_SALE, categoryId, pattern, PageRequest.of(query.page, query.size))
-        return ProductPage(result.content, query, result.totalElements)
-    }
+interface JpaProductRepository : JpaRepository<ProductEntity, Long> {
+    @Query(
+        value = """
+            select new com.pona.product.domain.model.ProductSummary(p.id, p.categoryId, p.name, min(o.price))
+            from ProductEntity p join p.options o
+            where p.status = :status
+              and (:categoryId is null or p.categoryId = :categoryId)
+              and (:keyword is null or p.name like :keyword escape '!')
+            group by p.id, p.categoryId, p.name
+            order by p.id desc
+        """,
+        countQuery = """
+            select count(p) from ProductEntity p
+            where p.status = :status
+              and (:categoryId is null or p.categoryId = :categoryId)
+              and (:keyword is null or p.name like :keyword escape '!')
+        """,
+    )
+    fun findOnSale(status: ProductStatus, categoryId: Long?, keyword: String?, pageable: Pageable): Page<ProductSummary>
 
-    override fun findOnSaleById(id: Long): Product? = products.findByIdAndStatus(id, ProductStatus.ON_SALE)?.toDomain()
+    @EntityGraph(attributePaths = ["options"])
+    fun findByIdAndStatus(id: Long, status: ProductStatus): ProductEntity?
 }
