@@ -7,5 +7,5 @@ import org.springframework.boot.runApplication
 class MemberServiceApplication
 
 fun main(args: Array<String>) {
-	runApplication<MemberServiceApplication>(*args)
+    runApplication<MemberServiceApplication>(*args)
 }
