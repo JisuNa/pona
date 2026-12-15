@@ -1,4 +1,4 @@
-package com.pona.member.interfaces.web.response
+package com.pona.member.interfaces.web.response.common
 
 class SingleResponse<T>(
     val data: T,

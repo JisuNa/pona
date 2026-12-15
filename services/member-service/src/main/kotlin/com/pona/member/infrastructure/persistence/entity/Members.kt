@@ -1,4 +1,4 @@
-package com.pona.member.infrastructure.persistence
+package com.pona.member.infrastructure.persistence.entity
 
 import com.pona.member.domain.model.Email
 import com.pona.member.domain.model.Member

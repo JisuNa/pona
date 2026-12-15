@@ -5,8 +5,8 @@ import com.pona.member.application.port.out.TokenIssuer
 import com.pona.member.interfaces.web.dto.LoginRequest
 import com.pona.member.interfaces.web.dto.SignUpRequest
 import com.pona.member.interfaces.web.dto.TokenResponse
-import com.pona.member.interfaces.web.response.NoDataResponse
-import com.pona.member.interfaces.web.response.SingleResponse
+import com.pona.member.interfaces.web.response.common.NoDataResponse
+import com.pona.member.interfaces.web.response.common.SingleResponse
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
