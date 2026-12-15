@@ -1,9 +1,12 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: member-service
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${MYSQL_DATABASE:member}
-    username: ${MYSQL_USER:member}
+    username: ${MYSQL_USER:member_app}
     password: ${MYSQL_PASSWORD}
 
 jwt:
