@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
-interface SpringDataProductRepository : JpaRepository<ProductEntity, Long> {
+interface ProductRepository : JpaRepository<ProductEntity, Long> {
     @Query(
         value = """
             select new com.pona.product.domain.model.ProductSummary(p.id, p.categoryId, p.name, min(o.price))
