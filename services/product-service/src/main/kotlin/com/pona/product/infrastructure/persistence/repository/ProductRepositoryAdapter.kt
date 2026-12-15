@@ -1,4 +1,4 @@
-package com.pona.product.infrastructure.persistence
+package com.pona.product.infrastructure.persistence.repository
 
 import com.pona.product.domain.model.PageQuery
 import com.pona.product.domain.model.Product

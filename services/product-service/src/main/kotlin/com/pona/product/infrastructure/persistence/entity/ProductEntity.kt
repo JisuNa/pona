@@ -1,4 +1,4 @@
-package com.pona.product.infrastructure.persistence
+package com.pona.product.infrastructure.persistence.entity
 
 import com.pona.product.domain.model.Product
 import com.pona.product.domain.model.ProductStatus

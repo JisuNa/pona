@@ -1,4 +1,4 @@
-package com.pona.product.infrastructure.persistence
+package com.pona.product.infrastructure.persistence.entity
 
 import com.pona.product.domain.model.ProductOption
 import jakarta.persistence.Column
