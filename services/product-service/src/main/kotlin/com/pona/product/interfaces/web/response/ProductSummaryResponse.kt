@@ -1,6 +1,6 @@
 package com.pona.product.interfaces.web.response
 
-import com.pona.product.domain.model.ProductSummary
+import com.pona.product.domain.model.ProductPage
 
 data class ProductSummaryResponse(
     val id: Long,
@@ -9,7 +9,7 @@ data class ProductSummaryResponse(
     val price: Long,
 ) {
     companion object {
-        fun from(product: ProductSummary): ProductSummaryResponse =
+        fun from(product: ProductPage.Summary): ProductSummaryResponse =
             ProductSummaryResponse(product.id, product.categoryId, product.name, product.price)
     }
 }

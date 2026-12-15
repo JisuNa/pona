@@ -1,6 +1,6 @@
 package com.pona.product.interfaces.web.response
 
-import com.pona.product.domain.model.ProductOption
+import com.pona.product.domain.model.Product
 
 data class ProductOptionResponse(
     val id: Long,
@@ -8,6 +8,6 @@ data class ProductOptionResponse(
     val price: Long,
 ) {
     companion object {
-        fun from(option: ProductOption): ProductOptionResponse = ProductOptionResponse(option.id, option.name, option.price)
+        fun from(option: Product.Option): ProductOptionResponse = ProductOptionResponse(option.id, option.name, option.price)
     }
 }

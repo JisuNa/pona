@@ -1,6 +1,6 @@
 package com.pona.product.infrastructure.persistence.entity
 
-import com.pona.product.domain.model.ProductOption
+import com.pona.product.domain.model.Product
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
@@ -19,5 +19,5 @@ class ProductOptionEntity(
     @Column(nullable = false)
     private val price: Long,
 ) {
-    fun toDomain(): ProductOption = ProductOption(id, name, price)
+    fun toDomain(): Product.Option = Product.Option(id, name, price)
 }
