@@ -13,11 +13,11 @@ import jakarta.persistence.Table
 class ProductOptionEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long = 0,
+    private val id: Long = 0,
     @Column(nullable = false)
-    val name: String,
+    private val name: String,
     @Column(nullable = false)
-    val price: Long,
+    private val price: Long,
 ) {
     fun toDomain(): ProductOption = ProductOption(id, name, price)
 }

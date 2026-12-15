@@ -12,10 +12,10 @@ data class ProductPageResponse(
     companion object {
         fun from(result: ProductPage): ProductPageResponse = ProductPageResponse(
             result.items.map { ProductSummaryResponse.from(it) },
-            result.page,
-            result.size,
+            result.query.page,
+            result.query.size,
             result.totalElements,
-            (result.totalElements + result.size - 1) / result.size,
+            result.totalPages,
         )
     }
 }

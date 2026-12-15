@@ -19,20 +19,20 @@ import jakarta.persistence.Table
 class ProductEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long = 0,
+    private val id: Long = 0,
     @Column(name = "category_id", nullable = false)
-    val categoryId: Long,
+    private val categoryId: Long,
     @Column(nullable = false)
-    val name: String,
+    private val name: String,
     @Column(nullable = false, columnDefinition = "TEXT")
-    val description: String,
+    private val description: String,
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    val status: ProductStatus,
+    private val status: ProductStatus,
     @OneToMany
     @JoinColumn(name = "product_id", nullable = false)
     @OrderBy("id ASC")
-    val options: List<ProductOptionEntity> = emptyList(),
+    private val options: List<ProductOptionEntity> = emptyList(),
 ) {
     fun toDomain(): Product = Product(id, categoryId, name, description, status, options.map { it.toDomain() })
 }
