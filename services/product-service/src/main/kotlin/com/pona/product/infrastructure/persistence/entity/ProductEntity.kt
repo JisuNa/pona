@@ -10,7 +10,6 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.OneToMany
-import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 
 @Entity
@@ -26,7 +25,6 @@ class ProductEntity(
     private val status: ProductStatus,
     @OneToMany
     @JoinColumn(name = "product_id", nullable = false)
-    @OrderBy("id ASC")
     private val options: List<ProductOptionEntity> = emptyList(),
 ) {
     fun toDomain(): Product = Product(id, categoryId, name, description, status, options.map { it.toDomain() })
