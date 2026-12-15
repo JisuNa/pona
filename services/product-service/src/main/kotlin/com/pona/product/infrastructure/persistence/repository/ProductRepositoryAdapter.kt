@@ -15,7 +15,6 @@ import org.springframework.stereotype.Repository
 
 @Repository
 class ProductRepositoryAdapter(
-    private val products: JpaProductRepository,
     private val queryFactory: JPAQueryFactory,
 ) : ProductRepository {
     override fun findOnSale(categoryId: Long?, keyword: String?, query: PageQuery): ProductPage {
@@ -48,5 +47,10 @@ class ProductRepositoryAdapter(
         return ProductPage(page.content, query, page.totalElements)
     }
 
-    override fun findOnSaleById(id: Long): Product? = products.findByIdAndStatus(id, ProductStatus.ON_SALE)?.toDomain()
+    override fun findOnSaleById(id: Long): Product? = queryFactory
+        .selectFrom(productEntity)
+        .leftJoin(productEntity.options, productOptionEntity).fetchJoin()
+        .where(productEntity.id.eq(id), productEntity.status.eq(ProductStatus.ON_SALE))
+        .fetchOne()
+        ?.toDomain()
 }
