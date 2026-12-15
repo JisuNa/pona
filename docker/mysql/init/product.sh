@@ -1,0 +1,5 @@
+#!/bin/sh
+mysql -uroot -p"$MYSQL_ROOT_PASSWORD" <<SQL
+CREATE DATABASE IF NOT EXISTS product;
+GRANT ALL PRIVILEGES ON product.* TO '$MYSQL_USER'@'%';
+SQL
