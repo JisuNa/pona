@@ -15,14 +15,14 @@ import jakarta.persistence.Table
 class ProductEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private val id: Long = 0,
-    private val categoryId: Long,
-    private val name: String,
-    private val description: String,
-    private val status: ProductStatus,
+    val id: Long = 0,
+    val categoryId: Long,
+    val name: String,
+    val description: String,
+    val status: ProductStatus,
     @OneToMany
     @JoinColumn(name = "product_id", nullable = false)
-    private val options: List<ProductOptionEntity> = emptyList(),
+    val options: List<ProductOptionEntity> = emptyList(),
 ) {
     fun toDomain(): Product = Product(id, categoryId, name, description, status, options.map { it.toDomain() })
 }
