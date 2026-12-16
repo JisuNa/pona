@@ -1,4 +1,3 @@
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use gateway::{config::Config, gateway::Gateway};
 use http_body_util::{BodyExt, Full};
 use hyper::{Request, Response, body::Bytes, server::conn::http1, service::service_fn};
@@ -7,7 +6,11 @@ use hyper_util::{
     rt::{TokioExecutor, TokioIo},
 };
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
-use rsa::{PrivateKey, pkcs1::EncodeRsaPrivateKey, traits::PublicKeyParts};
+use rsa::{
+    PrivateKey, PublicKey,
+    pkcs1::EncodeRsaPrivateKey,
+    pkcs8::{EncodePublicKey, LineEnding},
+};
 use serde_json::{Value, json};
 use std::{
     convert::Infallible,
@@ -19,6 +22,8 @@ use tokio::net::TcpListener;
 
 static KEY: LazyLock<PrivateKey> =
     LazyLock::new(|| PrivateKey::new(&mut rand::rng(), 2048).unwrap());
+static OTHER_KEY: LazyLock<PrivateKey> =
+    LazyLock::new(|| PrivateKey::new(&mut rand::rng(), 2048).unwrap());
 
 async fn upstream() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -29,21 +34,11 @@ async fn upstream() -> String {
             tokio::spawn(http1::Builder::new().serve_connection(
                 TokioIo::new(stream),
                 service_fn(|request: Request<hyper::body::Incoming>| async move {
-                    let body = if request.uri().path() == "/.well-known/jwks.json" {
-                        let encode = |bytes: Box<[u8]>| URL_SAFE_NO_PAD.encode(bytes);
-                        json!({ "keys": [{
-                            "kty": "RSA",
-                            "kid": "test",
-                            "n": encode(KEY.n().to_be_bytes_trimmed_vartime()),
-                            "e": encode(KEY.e().to_be_bytes_trimmed_vartime()),
-                        }] })
-                    } else {
-                        let member_id = request.headers().get("x-member-id").map(|v| v.to_str().unwrap().to_owned());
-                        let authorization = request.headers().get("authorization").map(|v| v.to_str().unwrap().to_owned());
-                        let path = request.uri().path().to_owned();
-                        let sent = request.into_body().collect().await.unwrap().to_bytes();
-                        json!({ "path": path, "memberId": member_id, "authorization": authorization, "body": String::from_utf8_lossy(&sent) })
-                    };
+                    let member_id = request.headers().get("x-member-id").map(|v| v.to_str().unwrap().to_owned());
+                    let authorization = request.headers().get("authorization").map(|v| v.to_str().unwrap().to_owned());
+                    let path = request.uri().path().to_owned();
+                    let sent = request.into_body().collect().await.unwrap().to_bytes();
+                    let body = json!({ "path": path, "memberId": member_id, "authorization": authorization, "body": String::from_utf8_lossy(&sent) });
                     Ok::<_, Infallible>(Response::new(Full::new(Bytes::from(body.to_string()))))
                 }),
             ));
@@ -52,15 +47,24 @@ async fn upstream() -> String {
     url
 }
 
-async fn gateway(member_service_url: String) -> String {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}", listener.local_addr().unwrap());
-    let config = Config {
+fn config(member_service_url: String, jwt_public_key: String) -> Config {
+    Config {
         addr: String::new(),
         member_service_url,
         jwt_issuer: "issuer".into(),
         jwt_audience: "audience".into(),
-    };
+        jwt_public_key,
+    }
+}
+
+async fn gateway(member_service_url: String) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let pem = PublicKey::from(&*KEY)
+        .to_public_key_pem(LineEnding::LF)
+        .unwrap()
+        .replace('\n', "\\n");
+    let config = config(member_service_url, pem);
     tokio::spawn(Arc::new(Gateway::new(config)).serve(listener));
     url
 }
@@ -84,15 +88,14 @@ async fn send(method: &str, url: String, headers: &[(&str, &str)], body: &str) -
     (status, serde_json::from_slice(&bytes).unwrap())
 }
 
-fn token(audience: &str, expires_in: i64, kid: &str) -> String {
+fn token(audience: &str, expires_in: i64, key: &PrivateKey) -> String {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
-    let mut header = Header::new(Algorithm::RS256);
-    header.kid = Some(kid.into());
+    let header = Header::new(Algorithm::RS256);
     let claims = json!({ "sub": "7", "iss": "issuer", "aud": audience, "exp": now + expires_in });
-    let key = EncodingKey::from_rsa_der(KEY.to_pkcs1_der().unwrap().as_bytes());
+    let key = EncodingKey::from_rsa_der(key.to_pkcs1_der().unwrap().as_bytes());
     format!("Bearer {}", encode(&header, &claims, &key).unwrap())
 }
 
@@ -116,7 +119,7 @@ async fn public_route_is_forwarded_with_body_and_without_spoofed_member_id() {
 #[tokio::test]
 async fn valid_token_replaces_spoofed_member_id() {
     let url = gateway(upstream().await).await;
-    let authorization = token("audience", 600, "test");
+    let authorization = token("audience", 600, &KEY);
     let headers = [
         ("authorization", authorization.as_str()),
         ("x-member-id", "1"),
@@ -135,9 +138,9 @@ async fn valid_token_replaces_spoofed_member_id() {
 async fn missing_or_invalid_token_is_rejected() {
     let url = gateway(upstream().await).await;
     let invalid = [
-        token("other", 600, "test"),
-        token("audience", -600, "test"),
-        token("audience", 600, "unknown"),
+        token("other", 600, &KEY),
+        token("audience", -600, &KEY),
+        token("audience", 600, &OTHER_KEY),
     ];
     for authorization in invalid
         .iter()
@@ -160,11 +163,49 @@ async fn missing_or_invalid_token_is_rejected() {
 }
 
 #[tokio::test]
+async fn login_is_forwarded_without_token() {
+    let url = gateway(upstream().await).await;
+    let (status, body) = send("POST", format!("{url}/auth/login"), &[], "payload").await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        body,
+        json!({ "path": "/auth/login", "memberId": null, "authorization": null, "body": "payload" })
+    );
+}
+
+#[tokio::test]
+async fn refresh_token_is_rejected_as_access_token() {
+    let url = gateway(upstream().await).await;
+    let authorization = token("audience-refresh", 600, &KEY);
+    let (status, body) = send(
+        "GET",
+        format!("{url}/members/me"),
+        &[("authorization", &authorization)],
+        "",
+    )
+    .await;
+    assert_eq!((status, &body["code"]), (401, &json!("UNAUTHORIZED")));
+}
+
+#[tokio::test]
+async fn refresh_is_public_only_for_post() {
+    let url = gateway(upstream().await).await;
+    let (status, body) = send("POST", format!("{url}/auth/refresh"), &[], "payload").await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        body,
+        json!({ "path": "/auth/refresh", "memberId": null, "authorization": null, "body": "payload" })
+    );
+    let (status, body) = send("GET", format!("{url}/auth/refresh"), &[], "").await;
+    assert_eq!((status, &body["code"]), (401, &json!("UNAUTHORIZED")));
+}
+
+#[tokio::test]
 async fn unreachable_upstream_is_bad_gateway() {
     let url = gateway("http://127.0.0.1:1".into()).await;
     let (status, body) = send("POST", format!("{url}/members"), &[], "").await;
     assert_eq!((status, &body["code"]), (502, &json!("BAD_GATEWAY")));
-    let authorization = token("audience", 600, "test");
+    let authorization = token("audience", 600, &KEY);
     let (status, _) = send(
         "GET",
         format!("{url}/members/me"),
@@ -178,7 +219,7 @@ async fn unreachable_upstream_is_bad_gateway() {
 #[tokio::test]
 async fn ambiguous_paths_are_not_forwarded() {
     let url = gateway(upstream().await).await;
-    let authorization = token("audience", 600, "test");
+    let authorization = token("audience", 600, &KEY);
     for path in [
         "/members/../x",
         "/auth/./x",
@@ -202,7 +243,7 @@ async fn ambiguous_paths_are_not_forwarded() {
 #[tokio::test]
 async fn connect_is_not_forwarded() {
     let url = gateway(upstream().await).await;
-    let authorization = token("audience", 600, "test");
+    let authorization = token("audience", 600, &KEY);
     let request = format!(
         "CONNECT /members/me?q=1 HTTP/1.1\r\nHost: x\r\nAuthorization: {authorization}\r\nConnection: close\r\n\r\n"
     );
@@ -223,7 +264,7 @@ async fn connect_is_not_forwarded() {
 #[tokio::test]
 async fn duplicate_authorization_is_rejected_only_on_protected_routes() {
     let url = gateway(upstream().await).await;
-    let authorization = token("audience", 600, "test");
+    let authorization = token("audience", 600, &KEY);
     let headers = [
         ("authorization", authorization.as_str()),
         ("authorization", authorization.as_str()),
@@ -259,4 +300,18 @@ async fn slow_upstream_is_gateway_timeout() {
     .unwrap();
     assert_eq!((status, &body["code"]), (504, &json!("GATEWAY_TIMEOUT")));
     assert!(started.elapsed() >= Duration::from_secs(10));
+}
+
+#[test]
+#[should_panic(expected = "JWT_PUBLIC_KEY")]
+fn private_key_is_rejected_at_startup() {
+    let pem = KEY.to_pkcs1_pem(LineEnding::LF).unwrap().to_string();
+    Gateway::new(config("http://127.0.0.1:1".into(), pem));
+}
+
+#[test]
+#[should_panic(expected = "JWT_PUBLIC_KEY")]
+fn malformed_public_key_is_rejected_at_startup() {
+    let pem = "-----BEGIN PUBLIC KEY-----\\ngarbage\\n-----END PUBLIC KEY-----".to_owned();
+    Gateway::new(config("http://127.0.0.1:1".into(), pem));
 }

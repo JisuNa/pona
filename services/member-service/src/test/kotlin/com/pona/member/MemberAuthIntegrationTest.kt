@@ -1,14 +1,16 @@
 package com.pona.member
 
 import com.jayway.jsonpath.JsonPath
+import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.crypto.RSASSASigner
 import com.nimbusds.jose.crypto.RSASSAVerifier
-import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import com.pona.member.infrastructure.persistence.entity.Members
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -19,12 +21,15 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.mysql.MySQLContainer
 import java.security.KeyPairGenerator
+import java.security.PrivateKey
+import java.security.interfaces.RSAPublicKey
+import java.time.Duration
+import java.time.Instant
 import java.util.Base64
 import java.util.Date
 
@@ -100,7 +105,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `가입 후 로그인한 토큰은 JWKS 공개 키로 서명 검증된다`() {
+    fun `가입 후 로그인한 토큰은 공개 키로 서명 검증된다`() {
         val signUp = """{"email":" Flow@Example.com ","password":"password123","name":"테스터"}"""
         mockMvc.post("/members") { contentType = MediaType.APPLICATION_JSON; content = signUp }
             .andExpect { status { isOk() }; jsonPath("$.code") { value("200.1") }; jsonPath("$.data") { doesNotExist() } }
@@ -119,13 +124,8 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
 
         val token = login("flow@example.com", "password123").andExpect { status { isOk() } }
             .andReturn().response.contentAsString.let { JsonPath.read<String>(it, "$.data.accessToken") }
-        val jwks = mockMvc.get("/.well-known/jwks.json").andExpect { status { isOk() } }
-            .andReturn().response.contentAsString.let(JWKSet::parse)
-
         val jwt = SignedJWT.parse(token)
-        val key = jwks.getKeyByKeyId(jwt.header.keyID).toRSAKey()
-        assertFalse(key.isPrivate)
-        assertTrue(jwt.verify(RSASSAVerifier(key)))
+        assertTrue(jwt.verify(RSASSAVerifier(keyPair.public as RSAPublicKey)))
         with(jwt.jwtClaimsSet) {
             assertEquals("pona-member-service", issuer)
             assertEquals(listOf("pona"), audience)
@@ -134,17 +134,88 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
         }
     }
 
+    @Test
+    fun `리프레시 토큰으로 새 access 토큰만 받는다`() {
+        val login = signUpAndLogin("refresh@example.com")
+        with(SignedJWT.parse(login.refreshToken).jwtClaimsSet) {
+            assertEquals("pona-member-service", issuer)
+            assertEquals(listOf("pona-refresh"), audience)
+            assertEquals(SignedJWT.parse(login.accessToken).jwtClaimsSet.subject, subject)
+            assertEquals(Duration.ofDays(14), Duration.between(issueTime.toInstant(), expirationTime.toInstant()))
+        }
+
+        val body = refresh(login.refreshToken).andExpect {
+            status { isOk() }
+            jsonPath("$.data.expiresIn") { value(1800) }
+            jsonPath("$.data.refreshToken") { doesNotExist() }
+        }.andReturn().response.contentAsString
+        with(SignedJWT.parse(JsonPath.read<String>(body, "$.data.accessToken")).jwtClaimsSet) {
+            assertEquals(listOf("pona"), audience)
+            assertEquals(SignedJWT.parse(login.accessToken).jwtClaimsSet.subject, subject)
+        }
+    }
+
+    @Test
+    fun `access 토큰이나 위조, 만료된 토큰으로는 재발급하지 않는다`() {
+        val login = signUpAndLogin("reject@example.com")
+        val kid = SignedJWT.parse(login.refreshToken).header.keyID
+        val otherKey = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().private
+        val now = Instant.now()
+        listOf(
+            login.accessToken,
+            "garbage",
+            mint(otherKey, kid, "pona-member-service", now + Duration.ofMinutes(10)),
+            mint(keyPair.private, kid, "other-issuer", now + Duration.ofMinutes(10)),
+            mint(keyPair.private, kid, "pona-member-service", now - Duration.ofMinutes(10)),
+        ).forEach { token ->
+            refresh(token).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
+        }
+        refresh(mint(keyPair.private, kid, "pona-member-service", now + Duration.ofMinutes(10))).andExpect { status { isOk() } }
+    }
+
+    private fun mint(key: PrivateKey, kid: String, issuer: String, expiresAt: Instant): String {
+        val claims = JWTClaimsSet.Builder()
+            .issuer(issuer)
+            .audience("pona-refresh")
+            .subject("1")
+            .expirationTime(Date.from(expiresAt))
+            .build()
+        return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(kid).build(), claims)
+            .apply { sign(RSASSASigner(key)) }.serialize()
+    }
+
+    private class Tokens(val accessToken: String, val refreshToken: String)
+
+    private fun tokens(body: String) = Tokens(JsonPath.read(body, "$.data.accessToken"), JsonPath.read(body, "$.data.refreshToken"))
+
+    private fun signUpAndLogin(email: String): Tokens {
+        mockMvc.post("/members") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"$email","password":"password123","name":"테스터"}"""
+        }.andExpect { status { isOk() } }
+        return mockMvc.post("/auth/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"$email","password":"password123"}"""
+        }.andExpect { status { isOk() } }.andReturn().response.contentAsString.let(::tokens)
+    }
+
+    private fun refresh(token: String) = mockMvc.post("/auth/refresh") {
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"refreshToken":"$token"}"""
+    }
+
     companion object {
         @Container
         @ServiceConnection
         @JvmStatic
         val mysql = MySQLContainer("mysql:8.4.13")
 
+        private val keyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+
         @DynamicPropertySource
         @JvmStatic
         fun jwtKey(registry: DynamicPropertyRegistry) {
-            val key = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().private
-            registry.add("jwt.private-key") { Base64.getEncoder().encodeToString(key.encoded) }
+            registry.add("jwt.private-key") { Base64.getEncoder().encodeToString(keyPair.private.encoded) }
         }
     }
 }

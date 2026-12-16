@@ -13,4 +13,5 @@ jwt:
   private-key: ${JWT_PRIVATE_KEY:}
   issuer: ${JWT_ISSUER:pona-member-service}
   audience: ${JWT_AUDIENCE:pona}
-  access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+  access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:30m}
+  refresh-token-ttl: ${JWT_REFRESH_TOKEN_TTL:14d}

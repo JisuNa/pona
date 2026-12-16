@@ -1,3 +1,6 @@
 package com.pona.member.interfaces.web.response
 
-class MemberTokenResponse(val accessToken: String, val tokenType: String, val expiresIn: Long)
+import com.fasterxml.jackson.annotation.JsonInclude
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+class MemberTokenResponse(val accessToken: String, val tokenType: String, val expiresIn: Long, val refreshToken: String?)
