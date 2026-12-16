@@ -5,6 +5,9 @@ import com.nimbusds.jose.crypto.RSASSAVerifier
 import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jwt.SignedJWT
 import com.pona.member.infrastructure.persistence.Members
+import com.pona.member.infrastructure.persistence.RefreshTokens
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,6 +28,10 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.mysql.MySQLContainer
 import java.security.KeyPairGenerator
+import java.security.MessageDigest
+import java.time.LocalDateTime
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.Base64
 import java.util.Date
 
@@ -35,7 +42,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
 
     @Test
     fun `Flyway 스키마와 Exposed Table 정의가 일치한다`() {
-        val diff = transaction { MigrationUtils.statementsRequiredForDatabaseMigration(Members, withLogs = false) }
+        val diff = transaction { MigrationUtils.statementsRequiredForDatabaseMigration(Members, RefreshTokens, withLogs = false) }
         assertEquals(emptyList<String>(), diff)
     }
 
@@ -132,6 +139,62 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
             assertTrue(subject.toLong() > 0)
             assertTrue(expirationTime.after(Date()))
         }
+    }
+
+    @Test
+    fun `리프레시 토큰은 한 번만 쓸 수 있고 새 토큰 쌍을 받는다`() {
+        val first = signUpAndLogin("rotate@example.com")
+        val second = refresh(first.refreshToken).andExpect { status { isOk() } }.andReturn().response.contentAsString.let(::tokens)
+        assertEquals(SignedJWT.parse(first.accessToken).jwtClaimsSet.subject, SignedJWT.parse(second.accessToken).jwtClaimsSet.subject)
+        assertTrue(second.refreshToken != first.refreshToken)
+
+        refresh(first.refreshToken).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
+        refresh("unknown").andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
+        refresh(second.refreshToken).andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `만료된 리프레시 토큰은 거절한다`() {
+        val token = signUpAndLogin("expired@example.com").refreshToken
+        val hash = MessageDigest.getInstance("SHA-256").digest(token.encodeToByteArray())
+        transaction {
+            RefreshTokens.update({ RefreshTokens.tokenHash eq hash }) { it[expiresAt] = LocalDateTime.now().minusYears(1) }
+        }
+        refresh(token).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
+    }
+
+    @Test
+    fun `같은 리프레시 토큰으로 동시에 요청하면 하나만 성공한다`() {
+        val token = signUpAndLogin("race@example.com").refreshToken
+        val threads = 10
+        val start = CountDownLatch(1)
+        val statuses = Executors.newFixedThreadPool(threads).use { pool ->
+            (1..threads).map { pool.submit<Int> { start.await(); refresh(token).andReturn().response.status } }
+                .also { start.countDown() }
+                .map { it.get() }
+        }
+        assertEquals(1, statuses.count { it == 200 }, "$statuses")
+        assertEquals(threads - 1, statuses.count { it == 401 }, "$statuses")
+    }
+
+    private class Tokens(val accessToken: String, val refreshToken: String)
+
+    private fun tokens(body: String) = Tokens(JsonPath.read(body, "$.data.accessToken"), JsonPath.read(body, "$.data.refreshToken"))
+
+    private fun signUpAndLogin(email: String): Tokens {
+        mockMvc.post("/members") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"$email","password":"password123","name":"테스터"}"""
+        }.andExpect { status { isOk() } }
+        return mockMvc.post("/auth/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"$email","password":"password123"}"""
+        }.andExpect { status { isOk() } }.andReturn().response.contentAsString.let(::tokens)
+    }
+
+    private fun refresh(token: String) = mockMvc.post("/auth/refresh") {
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"refreshToken":"$token"}"""
     }
 
     companion object {

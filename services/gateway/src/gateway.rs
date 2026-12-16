@@ -109,8 +109,8 @@ impl Gateway {
                 "존재하지 않는 경로입니다",
             );
         }
-        let public =
-            request.method() == Method::POST && (path == "/members" || path == "/auth/login");
+        let public = request.method() == Method::POST
+            && (path == "/members" || path == "/auth/login" || path == "/auth/refresh");
         if public {
             if let Err(retry_after) = self.rate_limiter.check(ip) {
                 let mut response = error(

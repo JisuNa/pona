@@ -160,13 +160,23 @@ async fn missing_or_invalid_token_is_rejected() {
 }
 
 #[tokio::test]
+async fn refresh_is_public_only_for_post() {
+    let url = gateway(upstream().await, 10).await;
+    let (status, body) = send("POST", format!("{url}/auth/refresh"), &[], "payload").await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        body,
+        json!({ "path": "/auth/refresh", "memberId": null, "body": "payload" })
+    );
+    let (status, body) = send("GET", format!("{url}/auth/refresh"), &[], "").await;
+    assert_eq!((status, &body["code"]), (401, &json!("UNAUTHORIZED")));
+}
+
+#[tokio::test]
 async fn public_routes_are_rate_limited_per_client() {
     let url = gateway(upstream().await, 2).await;
-    for _ in 0..2 {
-        assert_eq!(
-            send("POST", format!("{url}/auth/login"), &[], "").await.0,
-            200
-        );
+    for path in ["/auth/login", "/auth/refresh"] {
+        assert_eq!(send("POST", format!("{url}{path}"), &[], "").await.0, 200);
     }
     let (status, body) = send(
         "POST",

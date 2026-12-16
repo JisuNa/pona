@@ -11,3 +11,4 @@ jwt:
   issuer: ${JWT_ISSUER:pona-member-service}
   audience: ${JWT_AUDIENCE:pona}
   access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+  refresh-token-ttl: ${JWT_REFRESH_TOKEN_TTL:14d}

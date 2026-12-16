@@ -17,7 +17,7 @@ class MemberExceptionHandler {
         val status = when (e.errorCode) {
             ErrorCode.INVALID_INPUT -> HttpStatus.BAD_REQUEST
             ErrorCode.DUPLICATE_EMAIL -> HttpStatus.CONFLICT
-            ErrorCode.INVALID_CREDENTIALS -> HttpStatus.UNAUTHORIZED
+            ErrorCode.INVALID_CREDENTIALS, ErrorCode.INVALID_REFRESH_TOKEN -> HttpStatus.UNAUTHORIZED
         }
         return ResponseEntity.status(status).body(ErrorResponse(e.errorCode.name, e.message, status.value()))
     }
