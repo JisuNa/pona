@@ -10,11 +10,10 @@ hyper-util = { version = "0.1.22", features = ["tokio", "client", "client-legacy
 jsonwebtoken = { version = "12.0.0", features = ["aws_lc_rs"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "time", "sync"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "time"] }
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"
 
 [dev-dependencies]
-base64 = "0.23.1"
 rand = "0.10.5"
 rsa = "0.10.0"

@@ -1,4 +1,4 @@
-use crate::{claims::Claims, config::Config, error::error, jwks::Jwks};
+use crate::{claims::Claims, config::Config, error::error};
 use http_body_util::{BodyExt, combinators::BoxBody};
 use hyper::{
     HeaderMap, Method, Request, Response, StatusCode, Uri,
@@ -11,7 +11,7 @@ use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
     rt::{TokioExecutor, TokioIo, TokioTimer},
 };
-use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
+use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
 use std::{
     convert::Infallible,
     sync::Arc,
@@ -26,21 +26,34 @@ const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(10);
 pub struct Gateway {
     upstream: String,
     client: Client<HttpConnector, Incoming>,
-    jwks: Jwks,
+    key: DecodingKey,
     validation: Validation,
     public_routes: Vec<(Method, String)>,
 }
 
 impl Gateway {
     pub fn new(config: Config) -> Self {
-        let jwks_uri: Uri = format!("{}/.well-known/jwks.json", config.member_service_url)
+        let upstream: Uri = config
+            .member_service_url
             .parse()
             .expect("MEMBER_SERVICE_URL 형식이 올바르지 않습니다");
         assert_eq!(
-            jwks_uri.scheme_str(),
+            upstream.scheme_str(),
             Some("http"),
             "MEMBER_SERVICE_URL 은 http:// 로 시작해야 합니다"
         );
+        let pem = config.jwt_public_key.replace("\\n", "\n");
+        assert!(
+            [
+                "-----BEGIN PUBLIC KEY-----",
+                "-----BEGIN RSA PUBLIC KEY-----"
+            ]
+            .iter()
+            .any(|begin| pem.trim_start().starts_with(begin)),
+            "JWT_PUBLIC_KEY 는 RSA 공개키 PEM 이어야 합니다"
+        );
+        let key = DecodingKey::from_rsa_pem(pem.as_bytes())
+            .expect("JWT_PUBLIC_KEY 를 RSA 공개키로 읽을 수 없습니다");
         let mut validation = Validation::new(Algorithm::RS256);
         validation.set_issuer(&[config.jwt_issuer]);
         validation.set_audience(&[config.jwt_audience]);
@@ -48,7 +61,7 @@ impl Gateway {
         Self {
             upstream: config.member_service_url,
             client: Client::builder(TokioExecutor::new()).build_http(),
-            jwks: Jwks::new(jwks_uri),
+            key,
             validation,
             public_routes: parse_public_routes(&config.public_routes)
                 .unwrap_or_else(|reason| panic!("PUBLIC_ROUTES: {reason}")),
@@ -153,23 +166,7 @@ impl Gateway {
             .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
             .map(|(_, token)| token)
             .ok_or_else(unauthorized)?;
-        let kid = decode_header(token)
-            .ok()
-            .and_then(|h| h.kid)
-            .ok_or_else(unauthorized)?;
-        let key = self
-            .jwks
-            .key(&kid)
-            .await
-            .map_err(|()| {
-                error(
-                    StatusCode::BAD_GATEWAY,
-                    "BAD_GATEWAY",
-                    "인증 키를 가져올 수 없습니다",
-                )
-            })?
-            .ok_or_else(unauthorized)?;
-        let claims = decode::<Claims>(token, &key, &self.validation)
+        let claims = decode::<Claims>(token, &self.key, &self.validation)
             .map_err(|_| unauthorized())?
             .claims;
         HeaderValue::from_str(&claims.sub).map_err(|_| unauthorized())

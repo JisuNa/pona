@@ -58,8 +58,6 @@ class JwtIssuer(
         )
     }
 
-    override val jwkSet: Map<String, Any> = JWKSet(key.toPublicJWK()).toJSONObject()
-
     override fun issue(memberId: Long): String = sign(memberId, audience, accessTokenTtl)
 
     override fun issueRefresh(memberId: Long): String = sign(memberId, refreshAudience, refreshTokenTtl)

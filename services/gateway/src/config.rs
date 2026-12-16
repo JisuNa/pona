@@ -3,6 +3,7 @@ pub struct Config {
     pub member_service_url: String,
     pub jwt_issuer: String,
     pub jwt_audience: String,
+    pub jwt_public_key: String,
     pub public_routes: String,
 }
 
@@ -15,6 +16,7 @@ impl Config {
                 .to_owned(),
             jwt_issuer: required("JWT_ISSUER"),
             jwt_audience: required("JWT_AUDIENCE"),
+            jwt_public_key: required("JWT_PUBLIC_KEY"),
             public_routes: required("PUBLIC_ROUTES"),
         }
     }
