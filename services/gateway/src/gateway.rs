@@ -1,4 +1,7 @@
-use crate::{claims::Claims, config::Config, error::error};
+use crate::{
+    claims::Claims, config::Config, error::error, route_locator::RouteLocator,
+    security_web_filter_chain::SecurityWebFilterChain,
+};
 use http_body_util::{BodyExt, combinators::BoxBody};
 use hyper::{
     HeaderMap, Method, Request, Response, StatusCode, Uri,
@@ -24,14 +27,15 @@ const MEMBER_ID: HeaderName = HeaderName::from_static("x-member-id");
 const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub struct Gateway {
-    upstream: String,
+    security: SecurityWebFilterChain,
+    routes: RouteLocator,
     client: Client<HttpConnector, Incoming>,
     key: DecodingKey,
     validation: Validation,
 }
 
 impl Gateway {
-    pub fn new(config: Config) -> Self {
+    pub fn new(config: Config, routes: RouteLocator) -> Self {
         let upstream: Uri = config
             .member_service_url
             .parse()
@@ -58,7 +62,8 @@ impl Gateway {
         validation.set_audience(&[config.jwt_audience]);
         validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
         Self {
-            upstream: config.member_service_url,
+            security: security_web_filter_chain(),
+            routes,
             client: Client::builder(TokioExecutor::new()).build_http(),
             key,
             validation,
@@ -119,26 +124,28 @@ impl Gateway {
                 "존재하지 않는 경로입니다",
             );
         }
-        let public = request.method() == Method::POST
-            && (path == "/members" || path == "/auth/login" || path == "/auth/refresh");
-        if !public {
+        if self
+            .security
+            .requires_authentication(request.method(), path)
+        {
             match self.authenticate(request.headers()).await {
                 Ok(member_id) => {
                     request.headers_mut().insert(MEMBER_ID, member_id);
                 }
                 Err(response) => return response,
             }
-            let path = request.uri().path();
-            if !(path == "/members" || path.starts_with("/members/") || path.starts_with("/auth/"))
-            {
-                return error(
-                    StatusCode::NOT_FOUND,
-                    "NOT_FOUND",
-                    "존재하지 않는 경로입니다",
-                );
-            }
         }
-        self.forward(request).await
+        let Some(route) = self
+            .routes
+            .lookup_route(request.method(), request.uri().path())
+        else {
+            return error(
+                StatusCode::NOT_FOUND,
+                "NOT_FOUND",
+                "존재하지 않는 경로입니다",
+            );
+        };
+        self.forward(request, &route.uri).await
     }
 
     async fn authenticate(
@@ -146,11 +153,15 @@ impl Gateway {
         headers: &HeaderMap,
     ) -> Result<HeaderValue, Response<BoxBody<Bytes, hyper::Error>>> {
         let unauthorized = || {
-            error(
+            let mut response = error(
                 StatusCode::UNAUTHORIZED,
                 "UNAUTHORIZED",
                 "인증이 필요합니다",
-            )
+            );
+            response
+                .headers_mut()
+                .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+            response
         };
         if headers.get_all(header::AUTHORIZATION).iter().count() > 1 {
             return Err(unauthorized());
@@ -171,9 +182,10 @@ impl Gateway {
     async fn forward(
         &self,
         mut request: Request<Incoming>,
+        upstream: &str,
     ) -> Response<BoxBody<Bytes, hyper::Error>> {
         let path = request.uri().path_and_query().map_or("/", |p| p.as_str());
-        let Ok(uri) = format!("{}{path}", self.upstream).parse() else {
+        let Ok(uri) = format!("{upstream}{path}").parse() else {
             return error(
                 StatusCode::NOT_FOUND,
                 "NOT_FOUND",
@@ -208,6 +220,22 @@ impl Gateway {
             }
         }
     }
+}
+
+fn security_web_filter_chain() -> SecurityWebFilterChain {
+    SecurityWebFilterChain::default()
+        .path_matchers(Method::POST, &["/members", "/auth/login", "/auth/refresh"])
+        .permit_all()
+        .any_exchange()
+        .authenticated()
+}
+
+pub fn route_locator(member_service_url: &str) -> RouteLocator {
+    RouteLocator::default().route(|r| {
+        r.method(Method::POST)
+            .path(&["/members", "/auth/login", "/auth/refresh"])
+            .uri(member_service_url)
+    })
 }
 
 fn is_ambiguous(path: &str) -> bool {
