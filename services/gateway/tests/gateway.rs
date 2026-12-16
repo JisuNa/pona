@@ -160,6 +160,31 @@ async fn missing_or_invalid_token_is_rejected() {
 }
 
 #[tokio::test]
+async fn login_is_forwarded_without_token() {
+    let url = gateway(upstream().await).await;
+    let (status, body) = send("POST", format!("{url}/auth/login"), &[], "payload").await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        body,
+        json!({ "path": "/auth/login", "memberId": null, "authorization": null, "body": "payload" })
+    );
+}
+
+#[tokio::test]
+async fn refresh_token_is_rejected_as_access_token() {
+    let url = gateway(upstream().await).await;
+    let authorization = token("audience-refresh", 600, "test");
+    let (status, body) = send(
+        "GET",
+        format!("{url}/members/me"),
+        &[("authorization", &authorization)],
+        "",
+    )
+    .await;
+    assert_eq!((status, &body["code"]), (401, &json!("UNAUTHORIZED")));
+}
+
+#[tokio::test]
 async fn refresh_is_public_only_for_post() {
     let url = gateway(upstream().await).await;
     let (status, body) = send("POST", format!("{url}/auth/refresh"), &[], "payload").await;

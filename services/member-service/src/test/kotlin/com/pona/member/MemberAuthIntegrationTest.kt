@@ -1,13 +1,14 @@
 package com.pona.member
 
 import com.jayway.jsonpath.JsonPath
+import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.crypto.RSASSASigner
 import com.nimbusds.jose.crypto.RSASSAVerifier
 import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import com.pona.member.infrastructure.persistence.Members
-import com.pona.member.infrastructure.persistence.RefreshTokens
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -28,10 +29,9 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.mysql.MySQLContainer
 import java.security.KeyPairGenerator
-import java.security.MessageDigest
-import java.time.LocalDateTime
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
+import java.security.PrivateKey
+import java.time.Duration
+import java.time.Instant
 import java.util.Base64
 import java.util.Date
 
@@ -42,7 +42,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
 
     @Test
     fun `Flyway 스키마와 Exposed Table 정의가 일치한다`() {
-        val diff = transaction { MigrationUtils.statementsRequiredForDatabaseMigration(Members, RefreshTokens, withLogs = false) }
+        val diff = transaction { MigrationUtils.statementsRequiredForDatabaseMigration(Members, withLogs = false) }
         assertEquals(emptyList<String>(), diff)
     }
 
@@ -142,39 +142,53 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `리프레시 토큰은 한 번만 쓸 수 있고 새 토큰 쌍을 받는다`() {
-        val first = signUpAndLogin("rotate@example.com")
-        val second = refresh(first.refreshToken).andExpect { status { isOk() } }.andReturn().response.contentAsString.let(::tokens)
-        assertEquals(SignedJWT.parse(first.accessToken).jwtClaimsSet.subject, SignedJWT.parse(second.accessToken).jwtClaimsSet.subject)
-        assertTrue(second.refreshToken != first.refreshToken)
+    fun `리프레시 토큰으로 새 access 토큰만 받는다`() {
+        val login = signUpAndLogin("refresh@example.com")
+        with(SignedJWT.parse(login.refreshToken).jwtClaimsSet) {
+            assertEquals("pona-member-service", issuer)
+            assertEquals(listOf("pona-refresh"), audience)
+            assertEquals(SignedJWT.parse(login.accessToken).jwtClaimsSet.subject, subject)
+            assertEquals(Duration.ofDays(14), Duration.between(issueTime.toInstant(), expirationTime.toInstant()))
+        }
 
-        refresh(first.refreshToken).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
-        refresh("unknown").andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
-        refresh(second.refreshToken).andExpect { status { isOk() } }
+        val body = refresh(login.refreshToken).andExpect {
+            status { isOk() }
+            jsonPath("$.data.expiresIn") { value(1800) }
+            jsonPath("$.data.refreshToken") { doesNotExist() }
+        }.andReturn().response.contentAsString
+        with(SignedJWT.parse(JsonPath.read<String>(body, "$.data.accessToken")).jwtClaimsSet) {
+            assertEquals(listOf("pona"), audience)
+            assertEquals(SignedJWT.parse(login.accessToken).jwtClaimsSet.subject, subject)
+        }
     }
 
     @Test
-    fun `만료된 리프레시 토큰은 거절한다`() {
-        val token = signUpAndLogin("expired@example.com").refreshToken
-        val hash = MessageDigest.getInstance("SHA-256").digest(token.encodeToByteArray())
-        transaction {
-            RefreshTokens.update({ RefreshTokens.tokenHash eq hash }) { it[expiresAt] = LocalDateTime.now().minusYears(1) }
+    fun `access 토큰이나 위조, 만료된 토큰으로는 재발급하지 않는다`() {
+        val login = signUpAndLogin("reject@example.com")
+        val kid = SignedJWT.parse(login.refreshToken).header.keyID
+        val otherKey = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().private
+        val now = Instant.now()
+        listOf(
+            login.accessToken,
+            "garbage",
+            mint(otherKey, kid, "pona-member-service", now + Duration.ofMinutes(10)),
+            mint(keyPair.private, kid, "other-issuer", now + Duration.ofMinutes(10)),
+            mint(keyPair.private, kid, "pona-member-service", now - Duration.ofMinutes(10)),
+        ).forEach { token ->
+            refresh(token).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
         }
-        refresh(token).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
+        refresh(mint(keyPair.private, kid, "pona-member-service", now + Duration.ofMinutes(10))).andExpect { status { isOk() } }
     }
 
-    @Test
-    fun `같은 리프레시 토큰으로 동시에 요청하면 하나만 성공한다`() {
-        val token = signUpAndLogin("race@example.com").refreshToken
-        val threads = 10
-        val start = CountDownLatch(1)
-        val statuses = Executors.newFixedThreadPool(threads).use { pool ->
-            (1..threads).map { pool.submit<Int> { start.await(); refresh(token).andReturn().response.status } }
-                .also { start.countDown() }
-                .map { it.get() }
-        }
-        assertEquals(1, statuses.count { it == 200 }, "$statuses")
-        assertEquals(threads - 1, statuses.count { it == 401 }, "$statuses")
+    private fun mint(key: PrivateKey, kid: String, issuer: String, expiresAt: Instant): String {
+        val claims = JWTClaimsSet.Builder()
+            .issuer(issuer)
+            .audience("pona-refresh")
+            .subject("1")
+            .expirationTime(Date.from(expiresAt))
+            .build()
+        return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(kid).build(), claims)
+            .apply { sign(RSASSASigner(key)) }.serialize()
     }
 
     private class Tokens(val accessToken: String, val refreshToken: String)
@@ -203,11 +217,12 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
         @JvmStatic
         val mysql = MySQLContainer("mysql:8.4.13")
 
+        private val keyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+
         @DynamicPropertySource
         @JvmStatic
         fun jwtKey(registry: DynamicPropertyRegistry) {
-            val key = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().private
-            registry.add("jwt.private-key") { Base64.getEncoder().encodeToString(key.encoded) }
+            registry.add("jwt.private-key") { Base64.getEncoder().encodeToString(keyPair.private.encoded) }
         }
     }
 }
