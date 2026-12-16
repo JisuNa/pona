@@ -1,0 +1,5 @@
+FROM eclipse-temurin:25-jre
+COPY build/libs/member-service-0.0.1-SNAPSHOT.jar /app/app.jar
+USER 1000
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
