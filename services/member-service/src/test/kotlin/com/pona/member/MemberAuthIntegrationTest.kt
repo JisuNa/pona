@@ -2,11 +2,13 @@ package com.pona.member
 
 import com.jayway.jsonpath.JsonPath
 import com.nimbusds.jose.crypto.RSASSAVerifier
+import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jwt.SignedJWT
 import com.pona.member.infrastructure.persistence.entity.Members
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -17,12 +19,12 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.mysql.MySQLContainer
 import java.security.KeyPairGenerator
-import java.security.interfaces.RSAPublicKey
 import java.util.Base64
 import java.util.Date
 
@@ -98,7 +100,7 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     }
 
     @Test
-    fun `가입 후 로그인한 토큰은 공개 키로 서명 검증된다`() {
+    fun `가입 후 로그인한 토큰은 JWKS 공개 키로 서명 검증된다`() {
         val signUp = """{"email":" Flow@Example.com ","password":"password123","name":"테스터"}"""
         mockMvc.post("/members") { contentType = MediaType.APPLICATION_JSON; content = signUp }
             .andExpect { status { isOk() }; jsonPath("$.code") { value("200.1") }; jsonPath("$.data") { doesNotExist() } }
@@ -117,9 +119,13 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
 
         val token = login("flow@example.com", "password123").andExpect { status { isOk() } }
             .andReturn().response.contentAsString.let { JsonPath.read<String>(it, "$.data.accessToken") }
+        val jwks = mockMvc.get("/.well-known/jwks.json").andExpect { status { isOk() } }
+            .andReturn().response.contentAsString.let(JWKSet::parse)
 
         val jwt = SignedJWT.parse(token)
-        assertTrue(jwt.verify(RSASSAVerifier(keyPair.public as RSAPublicKey)))
+        val key = jwks.getKeyByKeyId(jwt.header.keyID).toRSAKey()
+        assertFalse(key.isPrivate)
+        assertTrue(jwt.verify(RSASSAVerifier(key)))
         with(jwt.jwtClaimsSet) {
             assertEquals("pona-member-service", issuer)
             assertEquals(listOf("pona"), audience)
@@ -134,12 +140,11 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
         @JvmStatic
         val mysql = MySQLContainer("mysql:8.4.13")
 
-        private val keyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-
         @DynamicPropertySource
         @JvmStatic
         fun jwtKey(registry: DynamicPropertyRegistry) {
-            registry.add("jwt.private-key") { Base64.getEncoder().encodeToString(keyPair.private.encoded) }
+            val key = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().private
+            registry.add("jwt.private-key") { Base64.getEncoder().encodeToString(key.encoded) }
         }
     }
 }

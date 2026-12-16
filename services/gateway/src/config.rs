@@ -1,0 +1,26 @@
+pub struct Config {
+    pub addr: String,
+    pub member_service_url: String,
+    pub jwt_issuer: String,
+    pub jwt_audience: String,
+}
+
+impl Config {
+    pub fn from_env() -> Self {
+        Self {
+            addr: required("GATEWAY_ADDR"),
+            member_service_url: required("MEMBER_SERVICE_URL")
+                .trim_end_matches('/')
+                .to_owned(),
+            jwt_issuer: required("JWT_ISSUER"),
+            jwt_audience: required("JWT_AUDIENCE"),
+        }
+    }
+}
+
+fn required(name: &str) -> String {
+    std::env::var(name)
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| panic!("{name} 가 비어 있습니다 (.env.example 참고)"))
+}
