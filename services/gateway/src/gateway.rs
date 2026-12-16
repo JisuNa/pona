@@ -35,7 +35,7 @@ pub struct Gateway {
 }
 
 impl Gateway {
-    pub fn new(config: Config) -> Self {
+    pub fn new(config: Config, routes: RouteLocator) -> Self {
         let upstream: Uri = config
             .member_service_url
             .parse()
@@ -63,7 +63,7 @@ impl Gateway {
         validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
         Self {
             security: security_web_filter_chain(),
-            routes: route_locator(&config.member_service_url),
+            routes,
             client: Client::builder(TokioExecutor::new()).build_http(),
             key,
             validation,
@@ -135,7 +135,10 @@ impl Gateway {
                 Err(response) => return response,
             }
         }
-        let Some(route) = self.routes.lookup_route(request.uri().path()) else {
+        let Some(route) = self
+            .routes
+            .lookup_route(request.method(), request.uri().path())
+        else {
             return error(
                 StatusCode::NOT_FOUND,
                 "NOT_FOUND",
@@ -150,11 +153,15 @@ impl Gateway {
         headers: &HeaderMap,
     ) -> Result<HeaderValue, Response<BoxBody<Bytes, hyper::Error>>> {
         let unauthorized = || {
-            error(
+            let mut response = error(
                 StatusCode::UNAUTHORIZED,
                 "UNAUTHORIZED",
                 "인증이 필요합니다",
-            )
+            );
+            response
+                .headers_mut()
+                .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+            response
         };
         if headers.get_all(header::AUTHORIZATION).iter().count() > 1 {
             return Err(unauthorized());
@@ -223,9 +230,10 @@ fn security_web_filter_chain() -> SecurityWebFilterChain {
         .authenticated()
 }
 
-fn route_locator(member_service_url: &str) -> RouteLocator {
+pub fn route_locator(member_service_url: &str) -> RouteLocator {
     RouteLocator::default().route(|r| {
-        r.path(&["/members", "/members/**", "/auth/**"])
+        r.method(Method::POST)
+            .path(&["/members", "/auth/login", "/auth/refresh"])
             .uri(member_service_url)
     })
 }

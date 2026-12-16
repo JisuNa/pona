@@ -1,7 +1,4 @@
-use crate::{
-    access::Access, path_pattern::PathPattern,
-    server_web_exchange_matcher::ServerWebExchangeMatcher,
-};
+use crate::{access::Access, server_web_exchange_matcher::ServerWebExchangeMatcher};
 use hyper::Method;
 
 #[derive(Default)]
@@ -10,11 +7,10 @@ pub struct SecurityWebFilterChain {
 }
 
 impl SecurityWebFilterChain {
-    pub fn path_matchers(self, method: Method, patterns: &[&'static str]) -> Access {
-        let patterns = patterns.iter().copied().map(PathPattern::new).collect();
+    pub fn path_matchers(self, method: Method, paths: &[&'static str]) -> Access {
         Access::new(
             self,
-            ServerWebExchangeMatcher::PathMatchers(method, patterns),
+            ServerWebExchangeMatcher::PathMatchers(method, paths.to_vec()),
         )
     }
 

@@ -1,14 +1,20 @@
-use crate::path_pattern::PathPattern;
+use hyper::Method;
 
 #[derive(Default)]
 pub struct Route {
-    predicate: Vec<PathPattern>,
+    method: Method,
+    paths: Vec<&'static str>,
     pub uri: String,
 }
 
 impl Route {
-    pub fn path(mut self, patterns: &[&'static str]) -> Self {
-        self.predicate = patterns.iter().copied().map(PathPattern::new).collect();
+    pub fn method(mut self, method: Method) -> Self {
+        self.method = method;
+        self
+    }
+
+    pub fn path(mut self, paths: &[&'static str]) -> Self {
+        self.paths = paths.to_vec();
         self
     }
 
@@ -17,7 +23,7 @@ impl Route {
         self
     }
 
-    pub fn matches(&self, path: &str) -> bool {
-        self.predicate.iter().any(|pattern| pattern.matches(path))
+    pub fn matches(&self, method: &Method, path: &str) -> bool {
+        self.method == method && self.paths.contains(&path)
     }
 }

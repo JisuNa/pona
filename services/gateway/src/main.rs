@@ -1,4 +1,7 @@
-use gateway::{config::Config, gateway::Gateway};
+use gateway::{
+    config::Config,
+    gateway::{Gateway, route_locator},
+};
 use std::sync::Arc;
 use tokio::net::TcpListener;
 
@@ -9,5 +12,6 @@ async fn main() {
     let listener = TcpListener::bind(&config.addr)
         .await
         .expect("GATEWAY_ADDR 에 바인드할 수 없습니다");
-    Arc::new(Gateway::new(config)).serve(listener).await;
+    let routes = route_locator(&config.member_service_url);
+    Arc::new(Gateway::new(config, routes)).serve(listener).await;
 }
