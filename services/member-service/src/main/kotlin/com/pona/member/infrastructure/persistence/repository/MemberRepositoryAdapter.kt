@@ -13,7 +13,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.springframework.stereotype.Component
 
 @Component
-class ExposedMemberRepository : MemberRepository {
+class MemberRepositoryAdapter : MemberRepository {
 
     override fun create(email: Email, name: String, passwordHash: String): Member {
         val id = try {
