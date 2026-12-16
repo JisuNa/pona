@@ -1,13 +1,9 @@
-use std::time::Duration;
-
 pub struct Config {
     pub addr: String,
     pub member_service_url: String,
     pub jwt_issuer: String,
     pub jwt_audience: String,
     pub public_routes: String,
-    pub rate_limit: u32,
-    pub rate_window: Duration,
 }
 
 impl Config {
@@ -20,8 +16,6 @@ impl Config {
             jwt_issuer: required("JWT_ISSUER"),
             jwt_audience: required("JWT_AUDIENCE"),
             public_routes: required("PUBLIC_ROUTES"),
-            rate_limit: 10,
-            rate_window: Duration::from_secs(60),
         }
     }
 }

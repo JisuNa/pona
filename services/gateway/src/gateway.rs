@@ -1,4 +1,4 @@
-use crate::{claims::Claims, config::Config, error::error, jwks::Jwks, rate_limiter::RateLimiter};
+use crate::{claims::Claims, config::Config, error::error, jwks::Jwks};
 use http_body_util::{BodyExt, combinators::BoxBody};
 use hyper::{
     HeaderMap, Method, Request, Response, StatusCode, Uri,
@@ -14,7 +14,6 @@ use hyper_util::{
 use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
 use std::{
     convert::Infallible,
-    net::IpAddr,
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -29,7 +28,6 @@ pub struct Gateway {
     client: Client<HttpConnector, Incoming>,
     jwks: Jwks,
     validation: Validation,
-    rate_limiter: RateLimiter,
     public_routes: Vec<(Method, String)>,
 }
 
@@ -52,7 +50,6 @@ impl Gateway {
             client: Client::builder(TokioExecutor::new()).build_http(),
             jwks: Jwks::new(jwks_uri),
             validation,
-            rate_limiter: RateLimiter::new(config.rate_limit, config.rate_window),
             public_routes: parse_public_routes(&config.public_routes)
                 .unwrap_or_else(|reason| panic!("PUBLIC_ROUTES: {reason}")),
         }
@@ -76,7 +73,7 @@ impl Gateway {
                         let started = Instant::now();
                         let method = request.method().clone();
                         let path = request.uri().path().to_owned();
-                        let response = gateway.handle(request, peer.ip()).await;
+                        let response = gateway.handle(request).await;
                         info!(
                             method = %method,
                             path = %path,
@@ -102,7 +99,6 @@ impl Gateway {
     async fn handle(
         &self,
         mut request: Request<Incoming>,
-        ip: IpAddr,
     ) -> Response<BoxBody<Bytes, hyper::Error>> {
         request.headers_mut().remove(MEMBER_ID);
         let path = request.uri().path();
@@ -117,19 +113,7 @@ impl Gateway {
             .public_routes
             .iter()
             .any(|(method, public_path)| request.method() == method && path == public_path);
-        if public {
-            if let Err(retry_after) = self.rate_limiter.check(ip) {
-                let mut response = error(
-                    StatusCode::TOO_MANY_REQUESTS,
-                    "TOO_MANY_REQUESTS",
-                    "요청이 너무 많습니다",
-                );
-                response
-                    .headers_mut()
-                    .insert(header::RETRY_AFTER, retry_after.into());
-                return response;
-            }
-        } else {
+        if !public {
             match self.authenticate(request.headers()).await {
                 Ok(member_id) => {
                     request.headers_mut().insert(MEMBER_ID, member_id);
