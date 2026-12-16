@@ -3,7 +3,7 @@ package com.pona.member
 import com.jayway.jsonpath.JsonPath
 import com.nimbusds.jose.crypto.RSASSAVerifier
 import com.nimbusds.jwt.SignedJWT
-import com.pona.member.infrastructure.persistence.Members
+import com.pona.member.infrastructure.persistence.entity.Members
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import org.junit.jupiter.api.Assertions.assertEquals
