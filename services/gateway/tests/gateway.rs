@@ -13,7 +13,7 @@ use std::{
     convert::Infallible,
     io::{Read, Write},
     sync::{Arc, LazyLock},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 use tokio::net::TcpListener;
 
@@ -51,7 +51,7 @@ async fn upstream() -> String {
     url
 }
 
-async fn gateway(member_service_url: String, rate_limit: u32) -> String {
+async fn gateway(member_service_url: String) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let config = Config {
@@ -59,8 +59,6 @@ async fn gateway(member_service_url: String, rate_limit: u32) -> String {
         member_service_url,
         jwt_issuer: "issuer".into(),
         jwt_audience: "audience".into(),
-        rate_limit,
-        rate_window: Duration::from_secs(60),
     };
     tokio::spawn(Arc::new(Gateway::new(config)).serve(listener));
     url
@@ -99,7 +97,7 @@ fn token(audience: &str, expires_in: i64, kid: &str) -> String {
 
 #[tokio::test]
 async fn public_route_is_forwarded_with_body_and_without_spoofed_member_id() {
-    let url = gateway(upstream().await, 10).await;
+    let url = gateway(upstream().await).await;
     let (status, body) = send(
         "POST",
         format!("{url}/members"),
@@ -116,7 +114,7 @@ async fn public_route_is_forwarded_with_body_and_without_spoofed_member_id() {
 
 #[tokio::test]
 async fn valid_token_replaces_spoofed_member_id() {
-    let url = gateway(upstream().await, 10).await;
+    let url = gateway(upstream().await).await;
     let authorization = token("audience", 600, "test");
     let headers = [
         ("authorization", authorization.as_str()),
@@ -133,7 +131,7 @@ async fn valid_token_replaces_spoofed_member_id() {
 
 #[tokio::test]
 async fn missing_or_invalid_token_is_rejected() {
-    let url = gateway(upstream().await, 10).await;
+    let url = gateway(upstream().await).await;
     let invalid = [
         token("other", 600, "test"),
         token("audience", -600, "test"),
@@ -160,27 +158,8 @@ async fn missing_or_invalid_token_is_rejected() {
 }
 
 #[tokio::test]
-async fn public_routes_are_rate_limited_per_client() {
-    let url = gateway(upstream().await, 2).await;
-    for _ in 0..2 {
-        assert_eq!(
-            send("POST", format!("{url}/auth/login"), &[], "").await.0,
-            200
-        );
-    }
-    let (status, body) = send(
-        "POST",
-        format!("{url}/members"),
-        &[("x-forwarded-for", "10.0.0.9")],
-        "",
-    )
-    .await;
-    assert_eq!((status, &body["code"]), (429, &json!("TOO_MANY_REQUESTS")));
-}
-
-#[tokio::test]
 async fn unreachable_upstream_is_bad_gateway() {
-    let url = gateway("http://127.0.0.1:1".into(), 10).await;
+    let url = gateway("http://127.0.0.1:1".into()).await;
     let (status, body) = send("POST", format!("{url}/members"), &[], "").await;
     assert_eq!((status, &body["code"]), (502, &json!("BAD_GATEWAY")));
     let authorization = token("audience", 600, "test");
@@ -196,7 +175,7 @@ async fn unreachable_upstream_is_bad_gateway() {
 
 #[tokio::test]
 async fn ambiguous_paths_are_not_forwarded() {
-    let url = gateway(upstream().await, 10).await;
+    let url = gateway(upstream().await).await;
     let authorization = token("audience", 600, "test");
     for path in [
         "/members/../x",
@@ -220,7 +199,7 @@ async fn ambiguous_paths_are_not_forwarded() {
 
 #[tokio::test]
 async fn connect_is_not_forwarded() {
-    let url = gateway(upstream().await, 10).await;
+    let url = gateway(upstream().await).await;
     let authorization = token("audience", 600, "test");
     let request = format!(
         "CONNECT /members/me?q=1 HTTP/1.1\r\nHost: x\r\nAuthorization: {authorization}\r\nConnection: close\r\n\r\n"
