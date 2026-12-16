@@ -71,6 +71,7 @@ fn config(member_service_url: String, jwt_public_key: String) -> Config {
     Config {
         addr: String::new(),
         member_service_url,
+        product_service_url: "http://127.0.0.1:1".into(),
         jwt_issuer: "issuer".into(),
         jwt_audience: "audience".into(),
         jwt_public_key,
@@ -86,7 +87,7 @@ fn protected_route(member_service_url: &str) -> RouteLocator {
 }
 
 async fn gateway(member_service_url: String) -> String {
-    let routes = route_locator(&member_service_url);
+    let routes = route_locator(&member_service_url, &member_service_url);
     gateway_with(member_service_url, routes).await
 }
 
@@ -179,7 +180,7 @@ async fn valid_token_replaces_spoofed_member_id() {
 }
 
 #[tokio::test]
-async fn production_routes_are_only_exact_post_routes() {
+async fn production_routes_are_only_declared_routes() {
     let calls = Arc::new(AtomicUsize::new(0));
     let url = gateway(counted_upstream(calls.clone()).await).await;
     let authorization = token("audience", 600, &KEY);
@@ -192,6 +193,10 @@ async fn production_routes_are_only_exact_post_routes() {
         ("POST", "/members/me"),
         ("GET", "/auth/login"),
         ("GET", "/auth/refresh"),
+        ("POST", "/products"),
+        ("GET", "/products/"),
+        ("GET", "/products/1/"),
+        ("GET", "/products/1/anything"),
     ] {
         let (status, body) = send(method, format!("{url}{path}"), &headers, "").await;
         assert_eq!(
@@ -205,6 +210,24 @@ async fn production_routes_are_only_exact_post_routes() {
     let (status, _) = send("POST", format!("{url}/members"), &headers, "").await;
     assert_eq!(status, 200);
     assert_eq!(calls.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn product_routes_are_forwarded_to_product_service_without_token() {
+    let member_calls = Arc::new(AtomicUsize::new(0));
+    let product_calls = Arc::new(AtomicUsize::new(0));
+    let member = counted_upstream(member_calls.clone()).await;
+    let product = counted_upstream(product_calls.clone()).await;
+    let routes = route_locator(&member, &product);
+    let url = gateway_with(member, routes).await;
+    for path in ["/products", "/products/1"] {
+        let (status, body) = send("GET", format!("{url}{path}"), &[("x-member-id", "1")], "").await;
+        assert_eq!(status, 200, "{path}");
+        assert_eq!(body["path"], path);
+        assert_eq!(body["memberId"], Value::Null, "{path}");
+    }
+    assert_eq!(product_calls.load(Ordering::SeqCst), 2);
+    assert_eq!(member_calls.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]
@@ -290,6 +313,15 @@ async fn only_exact_public_routes_skip_authentication() {
         ("POST", "/auth/login/x", 401),
         ("GET", "/unknown", 401),
         ("POST", "/auth/%6Cogin", 404),
+        ("GET", "/products", 200),
+        ("GET", "/products?page=1", 200),
+        ("GET", "/products/1", 200),
+        ("GET", "/products/", 401),
+        ("GET", "/products/1/", 401),
+        ("GET", "/products/1/anything", 401),
+        ("GET", "/products//1", 404),
+        ("POST", "/products", 401),
+        ("POST", "/products/1", 401),
     ] {
         let (status, _) = send(method, format!("{url}{path}"), &[], "").await;
         assert_eq!(status, expected, "{method} {path}");

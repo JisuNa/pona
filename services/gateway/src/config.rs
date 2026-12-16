@@ -1,6 +1,7 @@
 pub struct Config {
     pub addr: String,
     pub member_service_url: String,
+    pub product_service_url: String,
     pub jwt_issuer: String,
     pub jwt_audience: String,
     pub jwt_public_key: String,
@@ -11,6 +12,9 @@ impl Config {
         Self {
             addr: required("GATEWAY_ADDR"),
             member_service_url: required("MEMBER_SERVICE_URL")
+                .trim_end_matches('/')
+                .to_owned(),
+            product_service_url: required("PRODUCT_SERVICE_URL")
                 .trim_end_matches('/')
                 .to_owned(),
             jwt_issuer: required("JWT_ISSUER"),

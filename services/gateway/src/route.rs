@@ -24,6 +24,16 @@ impl Route {
     }
 
     pub fn matches(&self, method: &Method, path: &str) -> bool {
-        self.method == method && self.paths.contains(&path)
+        self.method == method && self.paths.iter().any(|pattern| path_matches(pattern, path))
     }
+}
+
+pub(crate) fn path_matches(pattern: &str, path: &str) -> bool {
+    pattern.split('/').count() == path.split('/').count()
+        && pattern
+            .split('/')
+            .zip(path.split('/'))
+            .all(|(expected, segment)| {
+                expected == segment || (expected.starts_with('{') && !segment.is_empty())
+            })
 }

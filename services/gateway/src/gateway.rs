@@ -36,15 +36,19 @@ pub struct Gateway {
 
 impl Gateway {
     pub fn new(config: Config, routes: RouteLocator) -> Self {
-        let upstream: Uri = config
-            .member_service_url
-            .parse()
-            .expect("MEMBER_SERVICE_URL 형식이 올바르지 않습니다");
-        assert_eq!(
-            upstream.scheme_str(),
-            Some("http"),
-            "MEMBER_SERVICE_URL 은 http:// 로 시작해야 합니다"
-        );
+        for (name, url) in [
+            ("MEMBER_SERVICE_URL", &config.member_service_url),
+            ("PRODUCT_SERVICE_URL", &config.product_service_url),
+        ] {
+            let upstream: Uri = url
+                .parse()
+                .unwrap_or_else(|e| panic!("{name} 형식이 올바르지 않습니다: {e}"));
+            assert_eq!(
+                upstream.scheme_str(),
+                Some("http"),
+                "{name} 은 http:// 로 시작해야 합니다"
+            );
+        }
         let pem = config.jwt_public_key.replace("\\n", "\n");
         assert!(
             [
@@ -226,16 +230,24 @@ fn security_web_filter_chain() -> SecurityWebFilterChain {
     SecurityWebFilterChain::default()
         .path_matchers(Method::POST, &["/members", "/auth/login", "/auth/refresh"])
         .permit_all()
+        .path_matchers(Method::GET, &["/products", "/products/{productId}"])
+        .permit_all()
         .any_exchange()
         .authenticated()
 }
 
-pub fn route_locator(member_service_url: &str) -> RouteLocator {
-    RouteLocator::default().route(|r| {
-        r.method(Method::POST)
-            .path(&["/members", "/auth/login", "/auth/refresh"])
-            .uri(member_service_url)
-    })
+pub fn route_locator(member_service_url: &str, product_service_url: &str) -> RouteLocator {
+    RouteLocator::default()
+        .route(|r| {
+            r.method(Method::POST)
+                .path(&["/members", "/auth/login", "/auth/refresh"])
+                .uri(member_service_url)
+        })
+        .route(|r| {
+            r.method(Method::GET)
+                .path(&["/products", "/products/{productId}"])
+                .uri(product_service_url)
+        })
 }
 
 fn is_ambiguous(path: &str) -> bool {
