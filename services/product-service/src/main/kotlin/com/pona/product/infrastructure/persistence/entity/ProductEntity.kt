@@ -1,0 +1,30 @@
+package com.pona.product.infrastructure.persistence.entity
+
+import com.pona.product.domain.model.Product
+import com.pona.product.domain.model.ProductStatus
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.OneToMany
+import jakarta.persistence.Table
+
+@Entity
+@Table(name = "products")
+class ProductEntity(
+    val categoryId: Long,
+    val name: String,
+    val description: String,
+    val status: ProductStatus,
+    @OneToMany
+    @JoinColumn(name = "product_id", nullable = false)
+    val options: List<ProductOptionEntity> = emptyList(),
+) {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    var id: Long? = null
+        protected set
+
+    fun toDomain(): Product = Product(checkNotNull(id), categoryId, name, description, status, options.map { it.toDomain() })
+}

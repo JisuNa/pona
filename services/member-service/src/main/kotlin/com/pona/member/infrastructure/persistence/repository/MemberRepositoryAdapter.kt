@@ -1,10 +1,11 @@
-package com.pona.member.infrastructure.persistence
+package com.pona.member.infrastructure.persistence.repository
 
 import com.pona.member.domain.repository.MemberRepository
 import com.pona.member.domain.exception.BaseException
 import com.pona.member.domain.exception.ErrorCode
 import com.pona.member.domain.model.Email
 import com.pona.member.domain.model.Member
+import com.pona.member.infrastructure.persistence.entity.Members
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -12,7 +13,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.springframework.stereotype.Component
 
 @Component
-class ExposedMemberRepository : MemberRepository {
+class MemberRepositoryAdapter : MemberRepository {
 
     override fun create(email: Email, name: String, passwordHash: String): Member {
         val id = try {

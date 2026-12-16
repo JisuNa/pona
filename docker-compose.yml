@@ -4,8 +4,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set in .env}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-member}
-      MYSQL_USER: ${MYSQL_USER:-member}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set in .env}
+      MYSQL_USER: ${MEMBER_MYSQL_USER:-member_app}
+      MYSQL_PASSWORD: ${MEMBER_MYSQL_PASSWORD:?set in .env}
     ports:
       - "127.0.0.1:${DB_PORT:-3306}:3306"
     volumes:
