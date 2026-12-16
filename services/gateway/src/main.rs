@@ -12,6 +12,6 @@ async fn main() {
     let listener = TcpListener::bind(&config.addr)
         .await
         .expect("GATEWAY_ADDR 에 바인드할 수 없습니다");
-    let routes = route_locator(&config.member_service_url);
+    let routes = route_locator(&config.member_service_url, &config.product_service_url);
     Arc::new(Gateway::new(config, routes)).serve(listener).await;
 }
