@@ -13,3 +13,6 @@ build/
 !.env.example
 
 target/
+
+xcuserdata/
+DerivedData/
