@@ -266,7 +266,6 @@ dependencies = [
 name = "gateway"
 version = "0.1.0"
 dependencies = [
- "base64",
  "http-body-util",
  "hyper",
  "hyper-util",

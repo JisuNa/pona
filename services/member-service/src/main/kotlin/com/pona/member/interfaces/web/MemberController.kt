@@ -9,7 +9,6 @@ import com.pona.member.interfaces.web.response.MemberTokenResponse
 import com.pona.member.interfaces.web.response.common.NoDataResponse
 import com.pona.member.interfaces.web.response.common.SingleResponse
 import jakarta.validation.Valid
-import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
@@ -35,9 +34,6 @@ class MemberController(
     fun refresh(@Valid @RequestBody request: MemberRefreshRequest): SingleResponse<MemberTokenResponse> {
         return tokens(tokenIssuer.verifyRefresh(request.refreshToken), null)
     }
-
-    @GetMapping("/.well-known/jwks.json")
-    fun jwks(): Map<String, Any> = tokenIssuer.jwkSet
 
     private fun tokens(memberId: Long, refreshToken: String?) =
         SingleResponse(MemberTokenResponse(tokenIssuer.issue(memberId), "Bearer", tokenIssuer.accessTokenTtl.toSeconds(), refreshToken))
