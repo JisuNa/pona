@@ -54,7 +54,6 @@ fn config(member_service_url: String, jwt_public_key: String) -> Config {
         jwt_issuer: "issuer".into(),
         jwt_audience: "audience".into(),
         jwt_public_key,
-        public_routes: "POST:/members,POST:/auth/login,POST:/auth/refresh,GET:/members/open".into(),
     }
 }
 
@@ -131,8 +130,18 @@ async fn valid_token_replaces_spoofed_member_id() {
     assert_eq!(body["memberId"], "7");
     assert_eq!(body["authorization"], Value::Null);
 
-    let (status, body) = send("GET", format!("{url}/unknown"), &headers, "").await;
-    assert_eq!((status, &body["code"]), (404, &json!("NOT_FOUND")));
+    for (path, expected) in [
+        ("/members", 200),
+        ("/members/", 200),
+        ("/auth", 200),
+        ("/auth/x/y", 200),
+        ("/membersx", 404),
+        ("/authx", 404),
+        ("/unknown", 404),
+    ] {
+        let (status, _) = send("GET", format!("{url}{path}"), &headers, "").await;
+        assert_eq!(status, expected, "{path}");
+    }
 }
 
 #[tokio::test]
@@ -207,7 +216,6 @@ async fn only_exact_public_routes_skip_authentication() {
     for (method, path, expected) in [
         ("POST", "/auth/refresh", 200),
         ("POST", "/auth/refresh?x=1", 200),
-        ("GET", "/members/open", 200),
         ("POST", "/members/open", 401),
         ("GET", "/auth/login", 401),
         ("POST", "/auth/login/", 401),
