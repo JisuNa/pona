@@ -29,6 +29,7 @@ pub struct Gateway {
     jwks: Jwks,
     validation: Validation,
     rate_limiter: RateLimiter,
+    public_routes: Vec<(Method, String)>,
 }
 
 impl Gateway {
@@ -51,6 +52,8 @@ impl Gateway {
             jwks: Jwks::new(jwks_uri),
             validation,
             rate_limiter: RateLimiter::new(config.rate_limit, config.rate_window),
+            public_routes: parse_public_routes(&config.public_routes)
+                .unwrap_or_else(|reason| panic!("PUBLIC_ROUTES: {reason}")),
         }
     }
 
@@ -109,8 +112,10 @@ impl Gateway {
                 "존재하지 않는 경로입니다",
             );
         }
-        let public = request.method() == Method::POST
-            && (path == "/members" || path == "/auth/login" || path == "/auth/refresh");
+        let public = self
+            .public_routes
+            .iter()
+            .any(|(method, public_path)| request.method() == method && path == public_path);
         if public {
             if let Err(retry_after) = self.rate_limiter.check(ip) {
                 let mut response = error(
@@ -131,8 +136,7 @@ impl Gateway {
                 Err(response) => return response,
             }
             let path = request.uri().path();
-            if !(path == "/members" || path.starts_with("/members/") || path.starts_with("/auth/"))
-            {
+            if !is_routed(path) {
                 return error(
                     StatusCode::NOT_FOUND,
                     "NOT_FOUND",
@@ -215,6 +219,42 @@ impl Gateway {
     }
 }
 
+fn parse_public_routes(value: &str) -> Result<Vec<(Method, String)>, String> {
+    value
+        .split(',')
+        .map(|entry| {
+            let (method, path) = entry
+                .split_once(':')
+                .ok_or_else(|| format!("'{entry}' 는 METHOD:/path 형식이 아닙니다"))?;
+            let method = [
+                Method::GET,
+                Method::HEAD,
+                Method::POST,
+                Method::PUT,
+                Method::PATCH,
+                Method::DELETE,
+                Method::OPTIONS,
+            ]
+            .into_iter()
+            .find(|known| known.as_str() == method)
+            .ok_or_else(|| format!("'{entry}' 의 메서드를 지원하지 않습니다 (대문자만 허용)"))?;
+            let literal = path
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte));
+            if !literal || is_ambiguous(path) || !is_routed(path) {
+                return Err(format!(
+                    "'{entry}' 의 경로는 라우팅되는 고정 경로여야 합니다 (와일드카드 불가)"
+                ));
+            }
+            Ok((method, path.to_owned()))
+        })
+        .collect()
+}
+
+fn is_routed(path: &str) -> bool {
+    path == "/members" || path.starts_with("/members/") || path.starts_with("/auth/")
+}
+
 fn is_ambiguous(path: &str) -> bool {
     path.contains(['%', '\\', ';'])
         || path.contains("//")
@@ -246,5 +286,50 @@ fn remove_hop_by_hop(headers: &mut HeaderMap) {
         "upgrade",
     ] {
         headers.remove(name);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_public_routes() {
+        assert_eq!(
+            parse_public_routes("POST:/members,GET:/auth/x-y_z.~1,POST:/members").unwrap(),
+            vec![
+                (Method::POST, "/members".to_owned()),
+                (Method::GET, "/auth/x-y_z.~1".to_owned()),
+                (Method::POST, "/members".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_public_routes() {
+        for value in [
+            "",
+            "POST",
+            "POST:/members,",
+            "post:/members",
+            "*:/members",
+            "CONNECT:/members",
+            " POST:/members",
+            "POST:/members ",
+            "POST: /members",
+            "\"POST:/members\"",
+            "POST:'/members'",
+            "POST:/members/*",
+            "POST:/members/{id}",
+            "POST:/members?x=1",
+            "POST:/auth/%6Cogin",
+            "POST:/auth//login",
+            "POST:/members/../x",
+            "GET:/actuator/health",
+            "GET:/membersx",
+            "GET:",
+        ] {
+            assert!(parse_public_routes(value).is_err(), "{value}");
+        }
     }
 }

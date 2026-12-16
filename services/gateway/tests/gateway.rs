@@ -59,6 +59,7 @@ async fn gateway(member_service_url: String, rate_limit: u32) -> String {
         member_service_url,
         jwt_issuer: "issuer".into(),
         jwt_audience: "audience".into(),
+        public_routes: "POST:/members,POST:/auth/login,POST:/auth/refresh,GET:/members/open".into(),
         rate_limit,
         rate_window: Duration::from_secs(60),
     };
@@ -170,6 +171,66 @@ async fn refresh_is_public_only_for_post() {
     );
     let (status, body) = send("GET", format!("{url}/auth/refresh"), &[], "").await;
     assert_eq!((status, &body["code"]), (401, &json!("UNAUTHORIZED")));
+}
+
+#[tokio::test]
+async fn only_exact_public_routes_skip_authentication() {
+    let url = gateway(upstream().await, 100).await;
+    for (method, path, expected) in [
+        ("POST", "/auth/refresh", 200),
+        ("POST", "/auth/refresh?x=1", 200),
+        ("GET", "/members/open", 200),
+        ("POST", "/members/open", 401),
+        ("GET", "/auth/login", 401),
+        ("POST", "/auth/login/", 401),
+        ("POST", "/AUTH/LOGIN", 401),
+        ("POST", "/auth/login/x", 401),
+        ("GET", "/unknown", 401),
+        ("POST", "/auth/%6Cogin", 404),
+    ] {
+        let (status, _) = send(method, format!("{url}{path}"), &[], "").await;
+        assert_eq!(status, expected, "{method} {path}");
+    }
+}
+
+#[tokio::test]
+async fn public_route_ignores_invalid_authorization() {
+    let url = gateway(upstream().await, 10).await;
+    let valid = token("audience", 600, "test");
+    let expired = token("audience", -600, "test");
+    for authorization in [valid.as_str(), expired.as_str(), "Bearer garbage"] {
+        let (status, body) = send(
+            "POST",
+            format!("{url}/auth/refresh"),
+            &[("authorization", authorization)],
+            "",
+        )
+        .await;
+        assert_eq!(status, 200, "{authorization}");
+        assert_eq!(body["memberId"], Value::Null, "{authorization}");
+    }
+}
+
+#[tokio::test]
+async fn only_public_routes_share_rate_limit() {
+    let url = gateway(upstream().await, 1).await;
+    let authorization = token("audience", 600, "test");
+    for _ in 0..3 {
+        let (status, _) = send(
+            "GET",
+            format!("{url}/members/me"),
+            &[("authorization", &authorization)],
+            "",
+        )
+        .await;
+        assert_eq!(status, 200);
+    }
+    assert_eq!(
+        send("GET", format!("{url}/members/open"), &[], "").await.0,
+        200
+    );
+    let (status, body) = send("POST", format!("{url}/auth/refresh"), &[], "").await;
+    assert_eq!((status, &body["code"]), (429, &json!("TOO_MANY_REQUESTS")));
 }
 
 #[tokio::test]
