@@ -22,6 +22,7 @@ use tokio::net::TcpListener;
 use tracing::{info, warn};
 
 const MEMBER_ID: HeaderName = HeaderName::from_static("x-member-id");
+const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub struct Gateway {
     upstream: String,
@@ -158,6 +159,9 @@ impl Gateway {
                 "인증이 필요합니다",
             )
         };
+        if headers.get_all(header::AUTHORIZATION).iter().count() > 1 {
+            return Err(unauthorized());
+        }
         let token = headers
             .get(header::AUTHORIZATION)
             .and_then(|value| value.to_str().ok())
@@ -202,7 +206,17 @@ impl Gateway {
         *request.uri_mut() = uri;
         remove_hop_by_hop(request.headers_mut());
         request.headers_mut().remove(header::HOST);
-        match self.client.request(request).await {
+        request.headers_mut().remove(header::AUTHORIZATION);
+        let Ok(result) = tokio::time::timeout(UPSTREAM_TIMEOUT, self.client.request(request)).await
+        else {
+            warn!(timeout = ?UPSTREAM_TIMEOUT, "upstream response timed out");
+            return error(
+                StatusCode::GATEWAY_TIMEOUT,
+                "GATEWAY_TIMEOUT",
+                "서비스 응답 시간이 초과되었습니다",
+            );
+        };
+        match result {
             Ok(mut response) => {
                 remove_hop_by_hop(response.headers_mut());
                 response.map(|body| body.boxed())
