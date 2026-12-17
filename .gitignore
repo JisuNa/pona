@@ -16,3 +16,7 @@ target/
 
 xcuserdata/
 DerivedData/
+
+# k8s secrets
+infra/k8s/secrets/
+*.pem
