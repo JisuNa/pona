@@ -1,7 +1,7 @@
 image: pona/product-service:0.0.1-SNAPSHOT
 env:
   - name: JAVA_TOOL_OPTIONS
-    value: -XX:MaxRAMPercentage=75
+    value: -Xmx256m
   - name: DB_HOST
     value: host.docker.internal
   - name: PRODUCT_MYSQL_PASSWORD
@@ -29,4 +29,4 @@ resources:
     memory: 448Mi
   limits:
     cpu: "1"
-    memory: 1536Mi
+    memory: 704Mi
