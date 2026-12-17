@@ -1,0 +1,22 @@
+image: pona/member-service:0.0.1-SNAPSHOT
+env:
+  - name: DB_HOST
+    value: host.docker.internal
+  - name: MEMBER_MYSQL_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: pona-secrets
+        key: MEMBER_MYSQL_PASSWORD
+  - name: JWT_PRIVATE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: pona-secrets
+        key: JWT_PRIVATE_KEY
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: 8080

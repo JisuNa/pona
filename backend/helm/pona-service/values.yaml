@@ -1,0 +1,6 @@
+image: ""
+port: 8080
+serviceType: ClusterIP
+env: []
+livenessProbe: {}
+readinessProbe: {}

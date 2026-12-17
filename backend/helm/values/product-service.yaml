@@ -1,0 +1,17 @@
+image: pona/product-service:0.0.1-SNAPSHOT
+env:
+  - name: DB_HOST
+    value: host.docker.internal
+  - name: PRODUCT_MYSQL_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: pona-secrets
+        key: PRODUCT_MYSQL_PASSWORD
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: 8080
