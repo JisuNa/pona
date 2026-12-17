@@ -1,0 +1,37 @@
+image: pona/member-service:0.0.1-SNAPSHOT
+env:
+  - name: JAVA_TOOL_OPTIONS
+    value: -XX:MaxRAMPercentage=75
+  - name: DB_HOST
+    value: host.docker.internal
+  - name: MEMBER_MYSQL_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: pona-secrets
+        key: MEMBER_MYSQL_PASSWORD
+  - name: JWT_PRIVATE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: pona-secrets
+        key: JWT_PRIVATE_KEY
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: 8080
+startupProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+  periodSeconds: 5
+  failureThreshold: 6
+resources:
+  requests:
+    cpu: 500m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 1280Mi
