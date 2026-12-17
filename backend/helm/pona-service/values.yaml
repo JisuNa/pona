@@ -4,3 +4,5 @@ serviceType: ClusterIP
 env: []
 livenessProbe: {}
 readinessProbe: {}
+startupProbe: {}
+resources: {}

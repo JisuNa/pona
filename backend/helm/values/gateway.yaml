@@ -23,3 +23,10 @@ livenessProbe:
 readinessProbe:
   tcpSocket:
     port: 8000
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    cpu: 200m
+    memory: 64Mi

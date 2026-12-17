@@ -1,5 +1,7 @@
 image: pona/product-service:0.0.1-SNAPSHOT
 env:
+  - name: JAVA_TOOL_OPTIONS
+    value: -XX:MaxRAMPercentage=75
   - name: DB_HOST
     value: host.docker.internal
   - name: PRODUCT_MYSQL_PASSWORD
@@ -15,3 +17,16 @@ readinessProbe:
   httpGet:
     path: /actuator/health/readiness
     port: 8080
+startupProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+  periodSeconds: 5
+  failureThreshold: 6
+resources:
+  requests:
+    cpu: 200m
+    memory: 448Mi
+  limits:
+    cpu: "1"
+    memory: 1536Mi
