@@ -104,7 +104,7 @@ async fn gateway_with(member_service_url: String, routes: RouteLocator) -> Strin
         .unwrap()
         .replace('\n', "\\n");
     let config = config(member_service_url, pem);
-    tokio::spawn(Arc::new(Gateway::new(config, routes)).serve(listener));
+    tokio::spawn(Arc::new(Gateway::new(config, routes)).serve(listener, std::future::pending()));
     url
 }
 

@@ -13,6 +13,7 @@ use hyper::{
 use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
     rt::{TokioExecutor, TokioIo, TokioTimer},
+    server::graceful::GracefulShutdown,
 };
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
 use std::{
@@ -74,9 +75,15 @@ impl Gateway {
         }
     }
 
-    pub async fn serve(self: Arc<Self>, listener: TcpListener) {
+    pub async fn serve(self: Arc<Self>, listener: TcpListener, shutdown: impl Future<Output = ()>) {
+        let graceful = GracefulShutdown::new();
+        tokio::pin!(shutdown);
         loop {
-            let (stream, peer) = match listener.accept().await {
+            let accepted = tokio::select! {
+                accepted = listener.accept() => accepted,
+                () = &mut shutdown => break,
+            };
+            let (stream, peer) = match accepted {
                 Ok(accepted) => accepted,
                 Err(error) => {
                     warn!(error = %error, "accept failed");
@@ -85,34 +92,37 @@ impl Gateway {
                 }
             };
             let gateway = self.clone();
-            tokio::spawn(async move {
-                let service = service_fn(move |request| {
-                    let gateway = gateway.clone();
-                    async move {
-                        let started = Instant::now();
-                        let method = request.method().clone();
-                        let path = request.uri().path().to_owned();
-                        let response = gateway.handle(request).await;
-                        info!(
-                            method = %method,
-                            path = %path,
-                            status = response.status().as_u16(),
-                            duration_ms = started.elapsed().as_millis(),
-                            peer = %peer.ip(),
-                            "access"
-                        );
-                        Ok::<_, Infallible>(response)
-                    }
-                });
-                if let Err(error) = http1::Builder::new()
+            let service = service_fn(move |request| {
+                let gateway = gateway.clone();
+                async move {
+                    let started = Instant::now();
+                    let method = request.method().clone();
+                    let path = request.uri().path().to_owned();
+                    let response = gateway.handle(request).await;
+                    info!(
+                        method = %method,
+                        path = %path,
+                        status = response.status().as_u16(),
+                        duration_ms = started.elapsed().as_millis(),
+                        peer = %peer.ip(),
+                        "access"
+                    );
+                    Ok::<_, Infallible>(response)
+                }
+            });
+            let connection = graceful.watch(
+                http1::Builder::new()
                     .timer(TokioTimer::new())
-                    .serve_connection(TokioIo::new(stream), service)
-                    .await
-                {
+                    .serve_connection(TokioIo::new(stream), service),
+            );
+            tokio::spawn(async move {
+                if let Err(error) = connection.await {
                     warn!(error = %error, peer = %peer.ip(), "connection failed");
                 }
             });
         }
+        drop(listener);
+        graceful.shutdown().await;
     }
 
     async fn handle(
