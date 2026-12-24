@@ -25,6 +25,8 @@ class ProductReadIntegrationTest(
     fun setUp() {
         jdbc.update("DELETE FROM product_options")
         jdbc.update("DELETE FROM products")
+        jdbc.update("DELETE FROM categories")
+        jdbc.update("INSERT INTO categories (id, name, sort_order) VALUES (10, '남성', 0), (20, '여성', 1)")
         insertProduct(1, 10, "기본 셔츠", prices = listOf(15000, 9000))
         insertProduct(2, 20, "면 셔츠", prices = listOf(12000))
         insertProduct(3, 10, "숨겨진 셔츠", status = "HIDDEN")
