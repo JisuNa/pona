@@ -55,7 +55,7 @@ async fn counted_upstream(calls: Arc<AtomicUsize>) -> String {
                     async move {
                     let member_id = request.headers().get("x-member-id").map(|v| v.to_str().unwrap().to_owned());
                     let authorization = request.headers().get("authorization").map(|v| v.to_str().unwrap().to_owned());
-                    let path = request.uri().path().to_owned();
+                    let path = request.uri().path_and_query().unwrap().as_str().to_owned();
                     let sent = request.into_body().collect().await.unwrap().to_bytes();
                     let body = json!({ "path": path, "memberId": member_id, "authorization": authorization, "body": String::from_utf8_lossy(&sent) });
                     Ok::<_, Infallible>(Response::new(Full::new(Bytes::from(body.to_string()))))
@@ -187,13 +187,26 @@ async fn production_routes_are_only_declared_routes() {
     let headers = [("authorization", authorization.as_str())];
     for (method, path) in [
         ("GET", "/members"),
-        ("GET", "/members/me"),
+        ("GET", "/members/me/"),
+        ("GET", "/members/me/withdraw"),
+        ("POST", "/members/me/withdraw/"),
         ("GET", "/auth/x"),
         ("POST", "/auth/x"),
         ("POST", "/members/me"),
         ("GET", "/auth/login"),
         ("GET", "/auth/refresh"),
+        ("GET", "/categories/"),
+        ("GET", "/categories/1"),
+        ("POST", "/categories"),
+        ("GET", "/categories//products"),
+        ("GET", "/categories/1/products/"),
+        ("GET", "/products"),
         ("POST", "/products"),
+        ("POST", "/products/search"),
+        ("GET", "/products/search/"),
+        ("GET", "/admin/products"),
+        ("POST", "/admin/categories"),
+        ("PATCH", "/admin/skus/1"),
         ("GET", "/products/"),
         ("GET", "/products/1/"),
         ("GET", "/products/1/anything"),
@@ -220,14 +233,53 @@ async fn product_routes_are_forwarded_to_product_service_without_token() {
     let product = counted_upstream(product_calls.clone()).await;
     let routes = route_locator(&member, &product);
     let url = gateway_with(member, routes).await;
-    for path in ["/products", "/products/1"] {
+    for path in [
+        "/categories",
+        "/categories/1/products",
+        "/products/search?keyword=%EA%B0%80&page=1",
+        "/products/1",
+    ] {
         let (status, body) = send("GET", format!("{url}{path}"), &[("x-member-id", "1")], "").await;
         assert_eq!(status, 200, "{path}");
         assert_eq!(body["path"], path);
         assert_eq!(body["memberId"], Value::Null, "{path}");
     }
-    assert_eq!(product_calls.load(Ordering::SeqCst), 2);
+    assert_eq!(product_calls.load(Ordering::SeqCst), 4);
     assert_eq!(member_calls.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn member_me_routes_are_forwarded_to_member_service_only_with_token() {
+    let member_calls = Arc::new(AtomicUsize::new(0));
+    let product_calls = Arc::new(AtomicUsize::new(0));
+    let member = counted_upstream(member_calls.clone()).await;
+    let product = counted_upstream(product_calls.clone()).await;
+    let routes = route_locator(&member, &product);
+    let url = gateway_with(member, routes).await;
+    let authorization = token("audience", 600, &KEY);
+    let headers = [
+        ("authorization", authorization.as_str()),
+        ("x-member-id", "1"),
+    ];
+    for (method, path, payload) in [
+        ("GET", "/members/me", ""),
+        ("POST", "/members/me/withdraw", "payload"),
+    ] {
+        let (status, body) = send(method, format!("{url}{path}"), &[], payload).await;
+        assert_eq!(
+            (status, &body["code"]),
+            (401, &json!("UNAUTHORIZED")),
+            "{method} {path}"
+        );
+        let (status, body) = send(method, format!("{url}{path}"), &headers, payload).await;
+        assert_eq!(status, 200, "{method} {path}");
+        assert_eq!(
+            body,
+            json!({ "path": path, "memberId": "7", "authorization": null, "body": payload })
+        );
+    }
+    assert_eq!(member_calls.load(Ordering::SeqCst), 2);
+    assert_eq!(product_calls.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]
@@ -313,8 +365,21 @@ async fn only_exact_public_routes_skip_authentication() {
         ("POST", "/auth/login/x", 401),
         ("GET", "/unknown", 401),
         ("POST", "/auth/%6Cogin", 404),
-        ("GET", "/products", 200),
-        ("GET", "/products?page=1", 200),
+        ("GET", "/categories", 200),
+        ("GET", "/categories/", 401),
+        ("GET", "/categories/1", 401),
+        ("POST", "/categories", 401),
+        ("GET", "/categories/1/products", 200),
+        ("GET", "/categories/1/products?page=1", 200),
+        ("GET", "/categories/1/products/", 401),
+        ("GET", "/categories//products", 404),
+        ("GET", "/products", 401),
+        ("GET", "/products?page=1", 401),
+        ("GET", "/products/search", 200),
+        ("GET", "/products/search?keyword=%EA%B0%80", 200),
+        ("GET", "/products/search/", 401),
+        ("POST", "/products/search", 401),
+        ("GET", "/admin/products", 401),
         ("GET", "/products/1", 200),
         ("GET", "/products/", 401),
         ("GET", "/products/1/", 401),

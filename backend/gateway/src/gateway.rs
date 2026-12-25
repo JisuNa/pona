@@ -230,7 +230,15 @@ fn security_web_filter_chain() -> SecurityWebFilterChain {
     SecurityWebFilterChain::default()
         .path_matchers(Method::POST, &["/members", "/auth/login", "/auth/refresh"])
         .permit_all()
-        .path_matchers(Method::GET, &["/products", "/products/{productId}"])
+        .path_matchers(
+            Method::GET,
+            &[
+                "/categories",
+                "/categories/{categoryId}/products",
+                "/products/search",
+                "/products/{productId}",
+            ],
+        )
         .permit_all()
         .any_exchange()
         .authenticated()
@@ -245,7 +253,22 @@ pub fn route_locator(member_service_url: &str, product_service_url: &str) -> Rou
         })
         .route(|r| {
             r.method(Method::GET)
-                .path(&["/products", "/products/{productId}"])
+                .path(&["/members/me"])
+                .uri(member_service_url)
+        })
+        .route(|r| {
+            r.method(Method::POST)
+                .path(&["/members/me/withdraw"])
+                .uri(member_service_url)
+        })
+        .route(|r| {
+            r.method(Method::GET)
+                .path(&[
+                    "/categories",
+                    "/categories/{categoryId}/products",
+                    "/products/search",
+                    "/products/{productId}",
+                ])
                 .uri(product_service_url)
         })
 }
