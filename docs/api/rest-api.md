@@ -25,7 +25,7 @@
 |---|---|
 | 공개 | 확인하지 않음 |
 | 회원 | `Authorization: Bearer {accessToken}` |
-| 관리자 | 미결. `members`에 역할 컬럼이 없어 판별 방법이 정해지지 않음 |
+| 관리자 | 관리자 계정으로 받은 토큰. `members`와 별도 계정이며, 계정 테이블을 설계할 때 정함 |
 | refresh 토큰 | 요청 본문의 `refreshToken`. gateway에서는 공개 경로 |
 
 ### gateway 라우팅
@@ -36,7 +36,7 @@ gateway는 등록한 메서드와 경로만 전달하며 경로를 바꾸지 않
 |---|---|
 | `/members`, `/members/me/**`, `/auth/*` | member |
 | `/categories`, `/products/**` | product |
-| `/admin/categories/**`, `/admin/products/**`, `/admin/skus/**` | product. 관리자 판별 방법이 정해진 뒤 등록 |
+| `/admin/categories/**`, `/admin/products/**`, `/admin/skus/**` | product. 관리자 계정을 설계한 뒤 등록 |
 
 `**`는 표기를 줄인 것입니다. 실제로는 아래 API마다 메서드와 경로를 하나씩 등록합니다.
 
@@ -47,7 +47,7 @@ gateway는 등록한 메서드와 경로만 전달하며 경로를 바꾸지 않
 - 새 API의 라우트를 등록합니다.
 - `GET /categories`를 공개 경로에 추가합니다.
 
-어드민 API는 관리자 판별 방법이 정해질 때까지 gateway에 등록하지 않습니다. 등록하면 로그인한 모든 회원이 부를 수 있기 때문입니다.
+어드민 API는 관리자 계정을 설계할 때까지 gateway에 등록하지 않습니다. 지금 등록하면 로그인한 모든 회원이 부를 수 있기 때문입니다.
 
 ### 성공 응답
 
@@ -103,14 +103,6 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 
 기존 `refreshToken`만 예외로, 갱신 응답에서는 `null` 대신 필드를 생략합니다.
 
-### 수정 충돌 방지
-
-상품, 옵션, SKU, 재고는 상품 하나의 `products.version`을 함께 씁니다.
-
-1. A-05 또는 A-12에서 `version`을 받습니다.
-2. 수정 요청 본문에 그 `version`을 보냅니다.
-3. 현재 값과 다르면 409 `VERSION_CONFLICT`로 거부합니다. 같으면 수정하고 1 늘린 `version`을 응답합니다.
-
 ## 2. 구매자 API
 
 ### 회원
@@ -153,7 +145,7 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 
 ## 3. 어드민 API
 
-모두 관리자 인증입니다. 로그인과 갱신은 B-02, B-03, 카테고리 조회는 B-08을 씁니다.
+모두 관리자 인증입니다. 관리자 로그인은 관리자 계정을 설계할 때 추가합니다. 카테고리 조회는 B-08을 씁니다.
 
 ### 카테고리
 
@@ -172,14 +164,14 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 | ID | 메서드·경로 | 요청 | 응답 | 에러 |
 |---|---|---|---|---|
 | A-04 | `GET /admin/products` | 쿼리: `categoryId` long?(하위 포함), `status` `ON_SALE`\|`HIDDEN`?, `keyword` string?, 페이지 | 페이지. `items[]`: `id`, `categoryId`, `name`, `status`, `price` long?(판매 중 SKU 최저가), `stock` long(SKU 재고 합계) | - |
-| A-05 | `GET /admin/products/{productId}` | 없음 | `id`, `version` long, `categoryId`, `name`, `description`, `status`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `skuCode`, `price`, `status`, `stock` int, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
-| A-06 | `POST /admin/products` | 아래 "상품 등록 요청" | `id`, `version` | 404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `DUPLICATE_SKU_CODE` |
-| A-07 | `PATCH /admin/products/{productId}` | `version` long 필수<br>`categoryId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수 | `id`, `version` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `VERSION_CONFLICT` |
-| A-08 | `PUT /admin/products/{productId}/status` | `version` long 필수<br>`status` `ON_SALE`\|`HIDDEN` 필수 | `id`, `version` | 404 `PRODUCT_NOT_FOUND`<br>409 `VERSION_CONFLICT` |
-| A-09 | `PUT /admin/products/{productId}/option-groups` | `version` long 필수<br>`optionGroups[]` 필수: `id` long 필수, `name` string 필수(1~50자), `values[]` 필수(`id` long?, `name` string 필수(1~255자), `imageUrl` string?, `colorCode` string?) | `version`<br>`optionGroups[]`(A-05와 같은 구조) | 404 `PRODUCT_NOT_FOUND`<br>409 `VERSION_CONFLICT` |
-| A-10 추가 | `POST /admin/products/{productId}/skus` | `version` long 필수<br>`skuCode` string 필수(1~50자)<br>`price` long 필수(1 이상)<br>`stock` int 필수(0 이상)<br>`status` `ON_SALE`\|`STOPPED` 필수<br>`optionValueIds[]` long 필수 | `id`, `version` | 404 `PRODUCT_NOT_FOUND`<br>409 `DUPLICATE_SKU_CODE`<br>409 `DUPLICATE_SKU_OPTIONS`<br>409 `VERSION_CONFLICT` |
-| A-10 수정 | `PATCH /admin/skus/{skuId}` | `version` long 필수<br>`skuCode` string 필수(1~50자)<br>`price` long 필수(1 이상) | `id`, `version` | 404 `SKU_NOT_FOUND`<br>409 `DUPLICATE_SKU_CODE`<br>409 `VERSION_CONFLICT` |
-| A-11 | `PUT /admin/skus/{skuId}/status` | `version` long 필수<br>`status` `ON_SALE`\|`STOPPED` 필수 | `id`, `version` | 404 `SKU_NOT_FOUND`<br>409 `VERSION_CONFLICT` |
+| A-05 | `GET /admin/products/{productId}` | 없음 | `id`, `categoryId`, `name`, `description`, `status`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `skuCode`, `price`, `status`, `stock` int, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
+| A-06 | `POST /admin/products` | 아래 "상품 등록 요청" | `id` | 404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `DUPLICATE_SKU_CODE` |
+| A-07 | `PATCH /admin/products/{productId}` | `categoryId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수 | `id` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF` |
+| A-08 | `PUT /admin/products/{productId}/status` | `status` `ON_SALE`\|`HIDDEN` 필수 | `id` | 404 `PRODUCT_NOT_FOUND` |
+| A-09 | `PUT /admin/products/{productId}/option-groups` | `optionGroups[]` 필수: `id` long 필수, `name` string 필수(1~50자), `values[]` 필수(`id` long?, `name` string 필수(1~255자), `imageUrl` string?, `colorCode` string?) | `optionGroups[]`(A-05와 같은 구조) | 404 `PRODUCT_NOT_FOUND` |
+| A-10 추가 | `POST /admin/products/{productId}/skus` | `skuCode` string 필수(1~50자)<br>`price` long 필수(1 이상)<br>`stock` int 필수(0 이상)<br>`status` `ON_SALE`\|`STOPPED` 필수<br>`optionValueIds[]` long 필수 | `id` | 404 `PRODUCT_NOT_FOUND`<br>409 `DUPLICATE_SKU_CODE`<br>409 `DUPLICATE_SKU_OPTIONS` |
+| A-10 수정 | `PATCH /admin/skus/{skuId}` | `skuCode` string 필수(1~50자)<br>`price` long 필수(1 이상) | `id` | 404 `SKU_NOT_FOUND`<br>409 `DUPLICATE_SKU_CODE` |
+| A-11 | `PUT /admin/skus/{skuId}/status` | `status` `ON_SALE`\|`STOPPED` 필수 | `id` | 404 `SKU_NOT_FOUND` |
 
 - A-07, A-10 수정: 표의 필드만 바꾸고 상태, 옵션, 재고는 그대로 둡니다. 표의 필드는 모두 보냅니다.
 - A-09:
@@ -228,9 +220,9 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 
 | ID | 메서드·경로 | 요청 | 응답 | 에러 |
 |---|---|---|---|---|
-| A-12 | `GET /admin/skus` | 쿼리: `productId` long?, `keyword` string?(상품명 또는 SKU 코드), 페이지 | 페이지. `items[]`: `skuId`, `skuCode`, `productId`, `productName`, `optionText`?(예: `01호 / 50ml`), `status`, `stock` int, `version` long(상품 버전) | - |
-| A-13 | `POST /admin/skus/{skuId}/stock-adjustments` | `version` long 필수<br>`delta` int 필수(0 제외. 입고 `10`, 차감 `-3`) | `skuId`, `stock`(변경 후), `version` | 404 `SKU_NOT_FOUND`<br>409 `INSUFFICIENT_STOCK`(변경 후 0 미만)<br>409 `STOCK_LIMIT_EXCEEDED`(변경 후 2,147,483,647 초과)<br>409 `VERSION_CONFLICT` |
+| A-12 | `GET /admin/skus` | 쿼리: `productId` long?, `keyword` string?(상품명 또는 SKU 코드), 페이지 | 페이지. `items[]`: `skuId`, `skuCode`, `productId`, `productName`, `optionText`?(예: `01호 / 50ml`), `status`, `stock` int | - |
+| A-13 | `POST /admin/skus/{skuId}/stock-adjustments` | `delta` int 필수(0 제외. 입고 `10`, 차감 `-3`) | `skuId`, `stock`(변경 후) | 404 `SKU_NOT_FOUND`<br>409 `INSUFFICIENT_STOCK`(변경 후 0 미만)<br>409 `STOCK_LIMIT_EXCEEDED`(변경 후 2,147,483,647 초과) |
 
-- 같은 상품의 SKU는 버전을 함께 씁니다. A-13에 성공하면 화면에 있는 같은 상품의 다른 SKU에도 새 `version`을 적용합니다.
-- A-13은 버전 비교·증가와 재고 증감을 한 트랜잭션으로 처리합니다. 실패하면 둘 다 바뀌지 않습니다.
-- 응답을 못 받아 같은 요청을 다시 보내면 `VERSION_CONFLICT`가 되므로 두 번 더해지지 않습니다. 다만 이 에러만으로는 내 요청이 반영됐는지, 다른 관리자가 먼저 고쳤는지 알 수 없습니다. 클라이언트는 새 버전으로 자동 재시도하지 않고, 재고를 다시 조회해 관리자가 확인하게 합니다.
+- A-13은 조건부 UPDATE 한 문장으로 반영합니다: `SET stock = stock + :delta WHERE id = :id AND stock >= -:delta AND stock <= 2147483647 - :delta`. 읽고 고쳐 저장하면 동시에 들어온 조정 하나가 사라집니다. `stock`이 `INT UNSIGNED`라 조건에 `stock + :delta >= 0`을 쓰면 음수에서 ERROR 1690이 나므로 덧셈 없이 비교합니다.
+- 바뀐 행이 0이면 SKU가 있는지 조회해 없으면 404입니다. 있으면 `delta`가 음수일 때 409 `INSUFFICIENT_STOCK`, 양수일 때 409 `STOCK_LIMIT_EXCEEDED`입니다.
+- 응답을 못 받아 같은 요청을 다시 보내면 두 번 반영됩니다. 클라이언트는 자동 재시도하지 않고, 재고를 다시 조회해 관리자가 확인하게 합니다.
