@@ -1,12 +1,14 @@
 package com.pona.member.domain.model
 
 import com.pona.member.domain.exception.requireInput
+import java.time.Instant
 
 class Member(
     val id: Long,
     val email: Email,
     val name: String,
     val passwordHash: String,
+    val createdAt: Instant,
 ) {
     companion object {
         const val NAME_MAX_LENGTH = 50
@@ -18,6 +20,7 @@ class Member(
         }
 
         fun requireValidPassword(raw: String) {
+            requireInput(raw.isNotBlank()) { "비밀번호를 입력해야 합니다" }
             requireInput(raw.length >= PASSWORD_MIN_LENGTH && raw.encodeToByteArray().size <= PASSWORD_MAX_BYTES) {
                 "비밀번호는 ${PASSWORD_MIN_LENGTH}자 이상, UTF-8 ${PASSWORD_MAX_BYTES}바이트 이하여야 합니다"
             }

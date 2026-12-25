@@ -21,6 +21,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -85,6 +86,18 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
                 jsonPath("$.code") { value("INVALID_INPUT") }
                 jsonPath("$.message") { value("요청 본문을 읽을 수 없습니다. 필수 값과 JSON 형식을 확인해 주세요") }
             }
+        }
+    }
+
+    @Test
+    fun `JSON이 아닌 Content-Type은 공통 에러 응답을 반환한다`() {
+        mockMvc.post("/members") {
+            contentType = MediaType.TEXT_PLAIN
+            content = """{"email":"valid@example.com","password":"password123","name":"이름"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("INVALID_INPUT") }
+            jsonPath("$.status") { value(400) }
         }
     }
 
@@ -159,25 +172,124 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
     fun `access 토큰이나 위조, 만료된 토큰으로는 재발급하지 않는다`() {
         val login = signUpAndLogin("reject@example.com")
         val kid = SignedJWT.parse(login.refreshToken).header.keyID
+        val memberId = memberId(login)
         val otherKey = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().private
         val now = Instant.now()
         listOf(
             login.accessToken,
             "garbage",
-            mint(otherKey, kid, "pona-member-service", now + Duration.ofMinutes(10)),
-            mint(keyPair.private, kid, "other-issuer", now + Duration.ofMinutes(10)),
-            mint(keyPair.private, kid, "pona-member-service", now - Duration.ofMinutes(10)),
+            mint(otherKey, kid, memberId, "pona-member-service", now + Duration.ofMinutes(10)),
+            mint(keyPair.private, kid, memberId, "other-issuer", now + Duration.ofMinutes(10)),
+            mint(keyPair.private, kid, memberId, "pona-member-service", now - Duration.ofMinutes(10)),
         ).forEach { token ->
             refresh(token).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
         }
-        refresh(mint(keyPair.private, kid, "pona-member-service", now + Duration.ofMinutes(10))).andExpect { status { isOk() } }
+        refresh(mint(keyPair.private, kid, memberId, "pona-member-service", now + Duration.ofMinutes(10))).andExpect { status { isOk() } }
     }
 
-    private fun mint(key: PrivateKey, kid: String, issuer: String, expiresAt: Instant): String {
+    @Test
+    fun `공백뿐인 비밀번호로는 가입할 수 없다`() {
+        listOf(" ".repeat(8), "\u3000".repeat(8)).forEach { password ->
+            mockMvc.post("/members") {
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"email":"blank-password@example.com","password":"$password","name":"테스터"}"""
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("INVALID_INPUT") }
+                jsonPath("$.message") { value("비밀번호를 입력해야 합니다") }
+            }
+        }
+    }
+
+    @Test
+    fun `내 정보를 조회한다`() {
+        val before = Instant.now()
+        val memberId = memberId(signUpAndLogin("me@example.com"))
+        val body = me(memberId).andExpect {
+            status { isOk() }
+            jsonPath("$.code") { value("200.1") }
+            jsonPath("$.data.length()") { value(4) }
+            jsonPath("$.data.id") { value(memberId.toLong()) }
+            jsonPath("$.data.email") { value("me@example.com") }
+            jsonPath("$.data.name") { value("테스터") }
+        }.andReturn().response.contentAsString
+        val createdAt = JsonPath.read<String>(body, "$.data.createdAt")
+        assertTrue(createdAt.endsWith("Z"))
+        assertTrue(Duration.between(before, Instant.parse(createdAt)).abs() < Duration.ofMinutes(1))
+    }
+
+    @Test
+    fun `회원 헤더가 없거나 숫자가 아니면 401, 없는 회원이면 404를 반환한다`() {
+        listOf(null, "", "abc", "1.5", "99999999999999999999").forEach { memberId ->
+            listOf(me(memberId), withdraw(memberId, "password123"), withdraw(memberId, " ")).forEach {
+                it.andExpect {
+                    status { isUnauthorized() }
+                    jsonPath("$.code") { value("UNAUTHORIZED") }
+                    jsonPath("$.status") { value(401) }
+                }
+            }
+        }
+        listOf("0", "-1", Long.MAX_VALUE.toString()).forEach { memberId ->
+            listOf(me(memberId), withdraw(memberId, "password123")).forEach {
+                it.andExpect {
+                    status { isNotFound() }
+                    jsonPath("$.code") { value("MEMBER_NOT_FOUND") }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `탈퇴하면 본인 행만 삭제되고 리프레시 토큰을 거부한다`() {
+        val login = signUpAndLogin("withdraw@example.com")
+        val memberId = memberId(login)
+        val otherId = memberId(signUpAndLogin("stay@example.com"))
+
+        withdraw(memberId, "password123").andExpect {
+            status { isOk() }
+            jsonPath("$.code") { value("200.1") }
+            jsonPath("$.data") { doesNotExist() }
+        }
+
+        me(memberId).andExpect { status { isNotFound() }; jsonPath("$.code") { value("MEMBER_NOT_FOUND") } }
+        withdraw(memberId, "password123").andExpect { status { isNotFound() }; jsonPath("$.code") { value("MEMBER_NOT_FOUND") } }
+        refresh(login.refreshToken).andExpect { status { isUnauthorized() }; jsonPath("$.code") { value("INVALID_REFRESH_TOKEN") } }
+        me(otherId).andExpect { status { isOk() } }
+        signUpAndLogin("withdraw@example.com")
+    }
+
+    @Test
+    fun `탈퇴 비밀번호가 비었거나 일치하지 않으면 400이고 회원은 남는다`() {
+        val password72 = "가".repeat(24)
+        val memberId = memberId(signUpAndLogin("keep@example.com", password72))
+
+        listOf("", "   ", "\u3000").forEach { password ->
+            withdraw(memberId, password).andExpect { status { isBadRequest() }; jsonPath("$.code") { value("INVALID_INPUT") } }
+        }
+        listOf("wrong-password", password72 + "a").forEach { password ->
+            withdraw(memberId, password).andExpect { status { isBadRequest() }; jsonPath("$.code") { value("PASSWORD_MISMATCH") } }
+        }
+        me(memberId).andExpect { status { isOk() } }
+        withdraw(memberId, password72).andExpect { status { isOk() } }
+    }
+
+    private fun me(memberId: String?) = mockMvc.get("/members/me") {
+        memberId?.let { header("X-Member-Id", it) }
+    }
+
+    private fun withdraw(memberId: String?, password: String) = mockMvc.post("/members/me/withdraw") {
+        memberId?.let { header("X-Member-Id", it) }
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"password":"$password"}"""
+    }
+
+    private fun memberId(tokens: Tokens): String = SignedJWT.parse(tokens.accessToken).jwtClaimsSet.subject
+
+    private fun mint(key: PrivateKey, kid: String, subject: String, issuer: String, expiresAt: Instant): String {
         val claims = JWTClaimsSet.Builder()
             .issuer(issuer)
             .audience("pona-refresh")
-            .subject("1")
+            .subject(subject)
             .expirationTime(Date.from(expiresAt))
             .build()
         return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(kid).build(), claims)
@@ -188,14 +300,14 @@ class MemberAuthIntegrationTest(@Autowired private val mockMvc: MockMvc) {
 
     private fun tokens(body: String) = Tokens(JsonPath.read(body, "$.data.accessToken"), JsonPath.read(body, "$.data.refreshToken"))
 
-    private fun signUpAndLogin(email: String): Tokens {
+    private fun signUpAndLogin(email: String, password: String = "password123"): Tokens {
         mockMvc.post("/members") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"email":"$email","password":"password123","name":"테스터"}"""
+            content = """{"email":"$email","password":"$password","name":"테스터"}"""
         }.andExpect { status { isOk() } }
         return mockMvc.post("/auth/login") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"email":"$email","password":"password123"}"""
+            content = """{"email":"$email","password":"$password"}"""
         }.andExpect { status { isOk() } }.andReturn().response.contentAsString.let(::tokens)
     }
 

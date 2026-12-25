@@ -14,11 +14,11 @@ class MemberFacade(
 ) {
     private val dummyHash = passwordEncoder.encode("timing-equalizer")
 
-    fun signUp(email: String, password: String, name: String): Member {
+    fun signUp(email: String, password: String, name: String) {
         val validEmail = Email.of(email)
         val validName = Member.validName(name)
         Member.requireValidPassword(password)
-        return memberService.create(validEmail, validName, passwordEncoder.encode(password)!!)
+        memberService.create(validEmail, validName, passwordEncoder.encode(password)!!)
     }
 
     fun authenticate(email: String, password: String): Member {
@@ -26,5 +26,19 @@ class MemberFacade(
         val member = runCatching { Email.of(email) }.getOrNull()?.let { memberService.findByEmail(it) }
         val matched = passwordEncoder.matches(password, member?.passwordHash ?: dummyHash)
         return member?.takeIf { matched } ?: throw BaseException(ErrorCode.INVALID_CREDENTIALS)
+    }
+
+    fun getForRefresh(memberId: Long): Member =
+        memberService.findById(memberId) ?: throw BaseException(ErrorCode.INVALID_REFRESH_TOKEN)
+
+    fun get(memberId: Long): Member =
+        memberService.findById(memberId) ?: throw BaseException(ErrorCode.MEMBER_NOT_FOUND)
+
+    fun withdraw(memberId: Long, password: String) {
+        val member = get(memberId)
+        if (password.encodeToByteArray().size > Member.PASSWORD_MAX_BYTES || !passwordEncoder.matches(password, member.passwordHash)) {
+            throw BaseException(ErrorCode.PASSWORD_MISMATCH)
+        }
+        if (!memberService.delete(memberId)) throw BaseException(ErrorCode.MEMBER_NOT_FOUND)
     }
 }

@@ -67,7 +67,7 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200. API 표의 "응답"은 
 
 | 상태 | 코드 | 발생 |
 |---|---|---|
-| 400 | `INVALID_INPUT` | 필수값 누락, 형식·범위 오류 |
+| 400 | `INVALID_INPUT` | 필수값 누락, 형식·범위 오류, JSON이 아닌 `Content-Type` |
 | 401 | `UNAUTHORIZED` | access 토큰이 없거나 유효하지 않음(gateway) |
 | 404 | `NOT_FOUND` | 모호하거나 등록되지 않은 경로(gateway) |
 | 502 | `BAD_GATEWAY` | 서비스에 연결할 수 없음(gateway) |
