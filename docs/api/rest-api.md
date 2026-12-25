@@ -155,13 +155,12 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 
 | ID | 메서드·경로 | 요청 | 응답 | 에러 |
 |---|---|---|---|---|
-| A-01 | `POST /admin/categories` | `parentId` long?(없으면 최상위)<br>`name` string 필수(1~50자)<br>`sortOrder` int 필수(0 이상) | `id` long | 404 `CATEGORY_NOT_FOUND`(상위)<br>409 `INVALID_CATEGORY_PARENT`<br>409 `DUPLICATE_CATEGORY_NAME`<br>409 `CATEGORY_LOCKED` |
-| A-02 | `PUT /admin/categories/{categoryId}` | A-01과 같음 | `id` | 404 `CATEGORY_NOT_FOUND`(수정 대상 또는 상위)<br>409 `INVALID_CATEGORY_PARENT`<br>409 `DUPLICATE_CATEGORY_NAME`<br>409 `CATEGORY_LOCKED` |
-| A-03 | `DELETE /admin/categories/{categoryId}` | 없음 | 없음 | 404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_IN_USE`(하위 카테고리나 상품 있음)<br>409 `CATEGORY_LOCKED` |
+| A-01 | `POST /admin/categories` | `parentId` long?(없으면 최상위)<br>`name` string 필수(1~50자)<br>`sortOrder` int 필수(0 이상) | `id` long | 404 `CATEGORY_NOT_FOUND`(상위)<br>409 `INVALID_CATEGORY_PARENT`<br>409 `DUPLICATE_CATEGORY_NAME` |
+| A-02 | `PUT /admin/categories/{categoryId}` | A-01과 같음 | `id` | 404 `CATEGORY_NOT_FOUND`(수정 대상 또는 상위)<br>409 `INVALID_CATEGORY_PARENT`<br>409 `DUPLICATE_CATEGORY_NAME` |
+| A-03 | `DELETE /admin/categories/{categoryId}` | 없음 | 없음 | 404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_IN_USE`(하위 카테고리나 상품 있음) |
 
 - `INVALID_CATEGORY_PARENT`: 상위가 자기 자신이나 자기 하위이거나, 상위에 상품이 있거나, 하위 트리까지 합쳐 3단계를 넘는 경우입니다. 이유는 `message`로 구분합니다.
 - 이름은 같은 상위 카테고리 안에서만 중복될 수 없습니다.
-- A-01~A-03과 상품의 카테고리 배정(A-06, A-07)은 모든 인스턴스가 함께 쓰는 MySQL 이름 잠금(`GET_LOCK('categories', 타임아웃)`) 하나를 잡은 뒤 최신 상태를 읽어 검사하고 저장합니다. 타임아웃은 5초로, gateway 제한 시간 10초보다 짧습니다. `GET_LOCK`이 1일 때만 진행하고, 0(시간 초과)이나 NULL(오류)이면 아무것도 바꾸지 않고 409 `CATEGORY_LOCKED`로 응답합니다. 잠금은 커밋 또는 롤백이 끝난 뒤 같은 DB 연결에서 `RELEASE_LOCK`으로 해제합니다. 외래 키만으로는 하위 카테고리 생성과 상품 배정이 겹치는 것을 막을 수 없습니다.
 
 ### 상품, 옵션, SKU
 
@@ -169,8 +168,8 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 |---|---|---|---|---|
 | A-04 | `GET /admin/products` | 쿼리: `categoryId` long?(하위 포함), `status` `ON_SALE`\|`HIDDEN`?, `keyword` string?, 페이지 | 페이지. `items[]`: `id`, `categoryId`, `name`, `status`, `price` long?(판매 중 SKU 최저가), `stock` long(SKU 재고 합계) | - |
 | A-05 | `GET /admin/products/{productId}` | 없음 | `id`, `categoryId`, `name`, `description`, `status`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `skuCode`, `price`, `status`, `stock` int, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
-| A-06 | `POST /admin/products` | 아래 "상품 등록 요청" | `id` | 404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `DUPLICATE_SKU_CODE`<br>409 `CATEGORY_LOCKED` |
-| A-07 | `PATCH /admin/products/{productId}` | `categoryId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수(UTF-8 65,535바이트 이하) | `id` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `CATEGORY_LOCKED` |
+| A-06 | `POST /admin/products` | 아래 "상품 등록 요청" | `id` | 404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `DUPLICATE_SKU_CODE` |
+| A-07 | `PATCH /admin/products/{productId}` | `categoryId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수(UTF-8 65,535바이트 이하) | `id` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF` |
 | A-08 | `PUT /admin/products/{productId}/status` | `status` `ON_SALE`\|`HIDDEN` 필수 | `id` | 404 `PRODUCT_NOT_FOUND` |
 | A-09 | `PUT /admin/products/{productId}/option-groups` | `optionGroups[]` 필수: `id` long 필수, `name` string 필수(1~50자), `values[]` 필수(`id` long?, `name` string 필수(1~255자), `imageUrl` string?, `colorCode` string?) | `optionGroups[]`(A-05와 같은 구조) | 404 `PRODUCT_NOT_FOUND`<br>409 `OPTION_NAME_CONFLICT` |
 | A-10 추가 | `POST /admin/products/{productId}/skus` | `skuCode` string 필수(1~50자)<br>`price` long 필수(1 이상)<br>`stock` int 필수(0 이상)<br>`status` `ON_SALE`\|`STOPPED` 필수<br>`optionValueIds[]` long 필수 | `id` | 404 `PRODUCT_NOT_FOUND`<br>409 `DUPLICATE_SKU_CODE`<br>409 `DUPLICATE_SKU_OPTIONS` |
@@ -181,12 +180,11 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 - A-06, A-10 추가: 요청 전체를 한 트랜잭션으로 저장합니다. 검증한 옵션값 ID로 `option_key`와 `product_sku_option_values`를 함께 만들고, 하나라도 실패하면 모두 롤백합니다.
 - A-07, A-08, A-10 수정, A-11: 표의 필드에 해당하는 컬럼만 UPDATE합니다. 앞서 읽은 재고 등 다른 값을 다시 쓰지 않습니다. 표의 필드는 모두 보냅니다.
 - A-09:
-  - 상품 행을 `SELECT ... FOR UPDATE`로 잠근 뒤 최신 목록으로 검증하고 저장합니다. 동시에 들어온 A-09는 순서대로 처리되고, 먼저 추가된 옵션값이 빠진 나중 요청은 400입니다.
   - 옵션 종류와 기존 옵션값은 모두 정확히 한 번씩 보내야 하며, 빠지거나 같은 `id`가 두 번 오면 400입니다. 삭제는 지원하지 않으므로 팔지 않을 조합은 A-11로 중지합니다.
   - 옵션 종류는 이름만 바꿀 수 있습니다. `id`가 없는 옵션값은 새로 추가합니다. `id`가 그 상품의 옵션 종류나 그 종류의 옵션값이 아니면 400입니다. 배열 순서가 옵션값의 표시 순서(`sort_order`)입니다.
   - 상품 안에서 종류 이름이, 종류 안에서 옵션값 이름이 겹치면 400입니다. DB 정렬 규칙(`utf8mb4_0900_ai_ci`)과 같이 대소문자와 악센트를 구분하지 않고 비교합니다. A-06도 같습니다.
   - 중복 검사는 저장 전에 최종 목록 기준으로 합니다. 이름이 바뀌는 종류와 옵션값은 같은 트랜잭션에서 행마다 따로 만든 임시 이름(`#tmp-` + UUID 32자, 37자)으로 모두 바꾼 뒤, 그다음에 최종 이름으로 저장합니다. 그래서 맞바꾸기, 순환 변경도 저장 순서와 상관없이 성공하고, 중간 상태는 커밋 전이라 조회 API에 보이지 않습니다.
-  - 임시 이름은 무작위라 기존 이름과 겹칠 일이 사실상 없습니다. 그래도 저장 중 유니크 제약에 걸리면 모두 롤백하고 409 `OPTION_NAME_CONFLICT`로 응답하며, 관리자가 다시 저장하면 새 임시 이름을 씁니다.
+  - 임시 이름은 무작위라 기존 이름과 겹칠 일이 사실상 없습니다. 잠금이 없어 동시에 들어온 다른 A-09가 같은 이름을 먼저 저장할 수 있습니다. 이렇게 저장 중 유니크 제약에 걸리면 모두 롤백하고 409 `OPTION_NAME_CONFLICT`로 응답하며, 관리자가 다시 저장하면 새 임시 이름을 씁니다.
 - A-10: `optionValueIds`는 그 상품의 옵션 종류마다 하나씩이어야 하며, 아니면 400입니다. 보내는 순서는 상관없습니다. 재고는 A-13으로만 바꿉니다.
 - A-06, A-10: 조합 중복은 `option_key`로 막습니다. 옵션값 ID를 숫자 오름차순으로 정렬해 `-`로 잇고, 옵션이 없으면 빈 문자열입니다.
 - 옵션값의 `imageUrl`은 `https://` 주소, 2048자 이하이고 `colorCode`는 `#RRGGBB` 형식(7자)입니다. A-06과 A-09에 똑같이 적용합니다. 업로드 API가 없어 관리자가 주소를 직접 입력합니다.
@@ -233,6 +231,6 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200입니다(현재 코드�
 | A-13 | `POST /admin/skus/{skuId}/stock-adjustments` | `delta` int 필수(0 제외. 입고 `10`, 차감 `-3`) | `skuId`, `stock`(변경 후) | 404 `SKU_NOT_FOUND`<br>409 `INSUFFICIENT_STOCK`(변경 후 0 미만)<br>409 `STOCK_LIMIT_EXCEEDED`(변경 후 2,147,483,647 초과) |
 
 - A-13은 조건부 UPDATE 한 문장으로 반영합니다: `SET stock = stock + :delta WHERE id = :id AND stock >= -:delta AND stock <= 2147483647 - :delta`. 읽고 고쳐 저장하면 동시에 들어온 조정 하나가 사라집니다. `stock`이 `INT UNSIGNED`라 조건에 `stock + :delta >= 0`을 쓰면 음수에서 ERROR 1690이 나므로 덧셈 없이 비교합니다.
-- 바뀐 행이 1이면 같은 트랜잭션에서 그 SKU의 `stock`을 읽어 응답합니다. 행 잠금이 걸려 있어 다른 조정이 섞이지 않습니다.
+- 바뀐 행이 1이면 같은 트랜잭션에서 그 SKU의 `stock`을 읽어 응답합니다. UPDATE한 행은 커밋 전까지 다른 트랜잭션이 바꿀 수 없어 다른 조정이 섞이지 않습니다.
 - 바뀐 행이 0이면 SKU가 있는지 조회해 없으면 404입니다. 있으면 `delta`가 음수일 때 409 `INSUFFICIENT_STOCK`, 양수일 때 409 `STOCK_LIMIT_EXCEEDED`입니다.
 - 응답을 못 받아 같은 요청을 다시 보내면 두 번 반영됩니다. 클라이언트는 자동 재시도하지 않고, 재고를 다시 조회해 관리자가 확인하게 합니다.
