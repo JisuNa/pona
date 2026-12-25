@@ -7,7 +7,8 @@ data class ProductDetailResponse(
     val categoryId: Long,
     val name: String,
     val description: String,
-    val options: List<ProductOptionResponse>,
+    val optionGroups: List<ProductOptionGroupResponse>,
+    val skus: List<ProductSkuResponse>,
 ) {
     companion object {
         fun from(product: Product): ProductDetailResponse = ProductDetailResponse(
@@ -15,7 +16,8 @@ data class ProductDetailResponse(
             product.categoryId,
             product.name,
             product.description,
-            product.options.map { ProductOptionResponse.from(it) },
+            product.optionGroups.map { ProductOptionGroupResponse.from(it) },
+            product.skus.map { ProductSkuResponse.from(it) },
         )
     }
 }

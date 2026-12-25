@@ -2,12 +2,14 @@ package com.pona.product.infrastructure.persistence.entity
 
 import com.pona.product.domain.model.Product
 import com.pona.product.domain.model.ProductStatus
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.OneToMany
+import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 
 @Entity
@@ -17,14 +19,27 @@ class ProductEntity(
     val name: String,
     val description: String,
     val status: ProductStatus,
-    @OneToMany
-    @JoinColumn(name = "product_id", nullable = false)
-    val options: List<ProductOptionEntity> = emptyList(),
+    @OneToMany(cascade = [CascadeType.PERSIST])
+    @JoinColumn(name = "product_id", nullable = false, updatable = false)
+    @OrderBy("id")
+    val optionGroups: MutableList<ProductOptionGroupEntity> = mutableListOf(),
+    @OneToMany(cascade = [CascadeType.PERSIST])
+    @JoinColumn(name = "product_id", nullable = false, updatable = false)
+    @OrderBy("id")
+    val skus: MutableList<ProductSkuEntity> = mutableListOf(),
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
         protected set
 
-    fun toDomain(): Product = Product(checkNotNull(id), categoryId, name, description, status, options.map { it.toDomain() })
+    fun toDomain(): Product = Product(
+        checkNotNull(id),
+        categoryId,
+        name,
+        description,
+        status,
+        optionGroups.map { it.toDomain() },
+        skus.map { it.toDomain() },
+    )
 }
