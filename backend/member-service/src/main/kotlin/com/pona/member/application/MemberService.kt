@@ -11,8 +11,14 @@ class MemberService(
     private val members: MemberRepository,
 ) {
     @Transactional
-    fun create(email: Email, name: String, passwordHash: String): Member = members.create(email, name, passwordHash)
+    fun create(email: Email, name: String, passwordHash: String) = members.create(email, name, passwordHash)
 
     @Transactional(readOnly = true)
     fun findByEmail(email: Email): Member? = members.findByEmail(email)
+
+    @Transactional(readOnly = true)
+    fun findById(id: Long): Member? = members.findById(id)
+
+    @Transactional
+    fun delete(id: Long): Boolean = members.delete(id)
 }
