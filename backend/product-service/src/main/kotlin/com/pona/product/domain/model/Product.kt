@@ -6,11 +6,40 @@ data class Product(
     val name: String,
     val description: String,
     val status: ProductStatus,
-    val options: List<Option>,
+    val optionGroups: List<OptionGroup>,
+    val skus: List<Sku>,
 ) {
-    data class Option(
+    fun onSaleOnly(): Product? {
+        val onSaleSkus = skus.filter { it.status == ProductSkuStatus.ON_SALE }
+        if (status != ProductStatus.ON_SALE || onSaleSkus.isEmpty()) return null
+        val usedValueIds = onSaleSkus.flatMap { it.optionValueIds }.toSet()
+        return copy(
+            optionGroups = optionGroups.map { group -> group.copy(values = group.values.filter { it.id in usedValueIds }) },
+            skus = onSaleSkus,
+        )
+    }
+
+    data class OptionGroup(
         val id: Long,
         val name: String,
-        val price: Long,
+        val values: List<OptionValue>,
     )
+
+    data class OptionValue(
+        val id: Long,
+        val name: String,
+        val imageUrl: String?,
+        val colorCode: String?,
+    )
+
+    data class Sku(
+        val id: Long,
+        val skuCode: String,
+        val price: Long,
+        val status: ProductSkuStatus,
+        val stock: Int,
+        val optionValueIds: List<Long>,
+    ) {
+        val soldOut: Boolean get() = stock == 0
+    }
 }
