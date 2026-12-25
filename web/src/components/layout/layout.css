@@ -1,0 +1,54 @@
+/* Page scroll lock: modal dialogs (search, cart) and the header drawer (useScrollLock sets html[scroll-lock]). */
+html:has(dialog:modal),
+html[scroll-lock] {
+  overflow: hidden;
+}
+
+/* Header-group heights (the theme's setHeaderHeighCustomProperties values), in CSS so they hold for the server HTML
+   and follow client-side navigation: globals.css computes body padding-top from them. :has() keeps the (auth) pages
+   without a header at 0 and drops the bar height on routes whose announcement bar is empty. */
+html body:has(> #header-group) {
+  --announcement-bar-height: 36px;
+  --header-height: 52px;
+  --desktop-header-menus-height: 0px;
+  /* + 1px divider */
+  --header-group-height: calc(var(--announcement-bar-height) + var(--header-height) + var(--desktop-header-menus-height) + 1px);
+}
+@media (min-width: 1024px) {
+  html body:has(> #header-group) {
+    --header-height: 72px;
+    --desktop-header-menus-height: 56px;
+  }
+}
+html body:has(> #header-group > [data-announcement='none']) {
+  --announcement-bar-height: 0px;
+}
+
+/* Theme keyframes used by the header group (announcement marquee, cart drawer, search modal). */
+@keyframes pona-marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes pona-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes pona-slide-in-top {
+  from {
+    margin-top: 0.7rem;
+    opacity: 0;
+  }
+}
+@keyframes pona-slide-in-bottom {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+@keyframes pona-backdrop-dim {
+  to {
+    backdrop-filter: brightness(0.75);
+  }
+}
