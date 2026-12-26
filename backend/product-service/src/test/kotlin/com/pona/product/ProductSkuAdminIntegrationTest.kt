@@ -34,6 +34,8 @@ class ProductSkuAdminIntegrationTest(
             "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
         ).forEach { jdbc.update("DELETE FROM $it") }
         jdbc.update("DELETE FROM categories ORDER BY id DESC")
+        jdbc.update("DELETE FROM brands")
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
         jdbc.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
@@ -42,8 +44,8 @@ class ProductSkuAdminIntegrationTest(
         )
         jdbc.update(
             """
-            INSERT INTO products (id, category_id, name, description, status)
-            VALUES (1, 100, '커버 쿠션', '설명', 'HIDDEN'), (2, 20, '100% 향수', '설명', 'ON_SALE')
+            INSERT INTO products (id, category_id, brand_id, name, description, status)
+            VALUES (1, 100, 1, '커버 쿠션', '설명', 'HIDDEN'), (2, 20, 1, '100% 향수', '설명', 'ON_SALE')
             """,
         )
         jdbc.update("INSERT INTO product_option_groups (id, product_id, name) VALUES (1, 1, '색상'), (2, 1, '용량')")

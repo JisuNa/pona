@@ -29,6 +29,8 @@ class ProductReadIntegrationTest(
             "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
         ).forEach { jdbc.update("DELETE FROM $it") }
         jdbc.update("DELETE FROM categories ORDER BY id DESC")
+        jdbc.update("DELETE FROM brands")
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
         jdbc.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
@@ -326,7 +328,7 @@ class ProductReadIntegrationTest(
     }
 
     private fun insertProduct(id: Long, categoryId: Long, name: String, status: String = "ON_SALE") = jdbc.update(
-        "INSERT INTO products (id, category_id, name, description, status) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO products (id, category_id, brand_id, name, description, status) VALUES (?, ?, 1, ?, ?, ?)",
         id, categoryId, name, "$name 설명", status,
     )
 

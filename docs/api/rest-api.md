@@ -175,9 +175,9 @@ B-09, B-10의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
 | ID | 메서드·경로 | 요청 | 응답 | 에러 |
 |---|---|---|---|---|
 | A-04 | `GET /admin/products` | 쿼리: `categoryId` long?(하위 포함), `status` `ON_SALE`\|`HIDDEN`?, `keyword` string?, 페이지 | 페이지. `items[]`: `id`, `categoryId`, `name`, `status`, `price` long?(판매 중 SKU 최저가), `stock` long(SKU 재고 합계) | - |
-| A-05 | `GET /admin/products/{productId}` | 없음 | `id`, `categoryId`, `name`, `description`, `status`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `skuCode`, `price`, `status`, `stock` int, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
-| A-06 | `POST /admin/products` | 아래 "상품 등록 요청" | `id` | 404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `DUPLICATE_SKU_CODE` |
-| A-07 | `PATCH /admin/products/{productId}` | `categoryId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수(UTF-8 65,535바이트 이하) | `id` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF` |
+| A-05 | `GET /admin/products/{productId}` | 없음 | `id`, `categoryId`, `brandId`, `name`, `description`, `status`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `skuCode`, `price`, `status`, `stock` int, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
+| A-06 | `POST /admin/products` | 아래 "상품 등록 요청" | `id` | 404 `CATEGORY_NOT_FOUND`<br>404 `BRAND_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `DUPLICATE_SKU_CODE` |
+| A-07 | `PATCH /admin/products/{productId}` | `categoryId` long 필수<br>`brandId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수(UTF-8 65,535바이트 이하) | `id` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>404 `BRAND_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF` |
 | A-08 | `PUT /admin/products/{productId}/status` | `status` `ON_SALE`\|`HIDDEN` 필수 | `id` | 404 `PRODUCT_NOT_FOUND` |
 | A-09 | `PUT /admin/products/{productId}/option-groups` | `optionGroups[]` 필수: `id` long 필수, `name` string 필수(1~50자), `values[]` 필수(`id` long?, `name` string 필수(1~255자), `imageUrl` string?, `colorCode` string?) | `optionGroups[]`(A-05와 같은 구조) | 404 `PRODUCT_NOT_FOUND`<br>409 `OPTION_NAME_CONFLICT` |
 | A-10 추가 | `POST /admin/products/{productId}/skus` | `skuCode` string 필수(1~50자)<br>`price` long 필수(1 이상)<br>`stock` int 필수(0 이상)<br>`status` `ON_SALE`\|`STOPPED` 필수<br>`optionValueIds[]` long 필수 | `id` | 404 `PRODUCT_NOT_FOUND`<br>409 `DUPLICATE_SKU_CODE`<br>409 `DUPLICATE_SKU_OPTIONS` |
@@ -206,6 +206,7 @@ B-09, B-10의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
 | 필드 | 타입 | 필수 | 내용 |
 |---|---|---|---|
 | `categoryId` | long | 필수 | 하위 카테고리가 없는 카테고리만 가능 |
+| `brandId` | long | 필수 | |
 | `name` | string | 필수 | 1~255자 |
 | `description` | string | 필수 | UTF-8 65,535바이트 이하 |
 | `status` | `ON_SALE`\|`HIDDEN` | 필수 | |
@@ -219,6 +220,7 @@ B-09, B-10의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
 ```json
 {
   "categoryId": 12,
+  "brandId": 3,
   "name": "커버 쿠션",
   "description": "...",
   "status": "HIDDEN",

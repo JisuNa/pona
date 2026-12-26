@@ -23,6 +23,8 @@ class CategorySchemaTest {
         Flyway.configure().dataSource(dataSource).load().migrate()
         jdbc.update("DELETE FROM products")
         jdbc.update("DELETE FROM categories ORDER BY id DESC")
+        jdbc.update("DELETE FROM brands")
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
         insertCategory(1, null, "남성")
         insertCategory(2, null, "여성")
         insertCategory(11, 1, "상의")
@@ -51,7 +53,7 @@ class CategorySchemaTest {
     @Test
     fun `없는 카테고리로 상품을 등록할 수 없다`() {
         assertRejectedBy("fk_products_category") {
-            jdbc.update("INSERT INTO products (category_id, name, description, status) VALUES (999, '셔츠', '설명', 'ON_SALE')")
+            jdbc.update("INSERT INTO products (category_id, brand_id, name, description, status) VALUES (999, 1, '셔츠', '설명', 'ON_SALE')")
         }
     }
 

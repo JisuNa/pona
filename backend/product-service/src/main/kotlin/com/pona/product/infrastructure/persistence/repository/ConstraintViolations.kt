@@ -9,6 +9,7 @@ private val ERROR_CODES = mapOf(
     "uk_categories_root_name" to ErrorCode.DUPLICATE_CATEGORY_NAME,
     "fk_categories_parent" to ErrorCode.CATEGORY_NOT_FOUND,
     "fk_products_category" to ErrorCode.CATEGORY_NOT_FOUND,
+    "fk_products_brand" to ErrorCode.BRAND_NOT_FOUND,
     "uk_product_skus_sku_code" to ErrorCode.DUPLICATE_SKU_CODE,
     "uk_product_skus_product_id_option_key" to ErrorCode.DUPLICATE_SKU_OPTIONS,
     "uk_product_option_groups_product_id_name" to ErrorCode.OPTION_NAME_CONFLICT,
