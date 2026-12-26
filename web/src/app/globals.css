@@ -1,0 +1,931 @@
+/*
+ * Global styles: Tailwind v4 + design tokens recreated from the reference Shopify theme CSS.
+ *
+ * Class mapping (theme class -> Tailwind utility):
+ *   color-semantic-text-strong   -> text-semantic-text-strong   (bg-semantic-*, border-semantic-* keep their names)
+ *   color-palette-gray-500       -> text-palette-gray-500
+ *   Typo_14_Regular              -> typo-14-regular   (md:Typo_18_Bold -> md:typo-18-bold)
+ *
+ * Breakpoints = the theme's compiled Tailwind screens: sm 640px, md 768px, lg 1024px, xl 1280px, 2xl 1536px.
+ * The theme also uses arbitrary min-[750px] / min-[990px] / min-[1025px].
+ *
+ * Semantic colors: values are what the theme's .color-/bg-/border-semantic-* classes render: the theme's
+ * --color-semantic-* set, plus --zds-color-semantic-* for names only ZDS defines (marked zds).
+ * fill-tertiary / icon-tertiary use the ZDS values (#f5f6f6 / #878f91) because that is what their classes render.
+ */
+@layer theme, preflight, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(preflight);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  --font-sans: var(--font-urbanist), sans-serif;
+}
+
+/* ZDS palette (head.css --zds-color-palette-*) -> bg-palette-gray-20, text-palette-pink-500, ... */
+@theme static {
+  --color-palette-common-white: #ffffff;
+  --color-palette-common-white-opacity-3: rgba(255, 255, 255, 0.03);
+  --color-palette-common-white-opacity-5: rgba(255, 255, 255, 0.05);
+  --color-palette-common-white-opacity-10: rgba(255, 255, 255, 0.1);
+  --color-palette-common-white-opacity-18: rgba(255, 255, 255, 0.18);
+  --color-palette-common-white-opacity-30: rgba(255, 255, 255, 0.3);
+  --color-palette-common-white-opacity-50: rgba(255, 255, 255, 0.5);
+  --color-palette-common-white-opacity-90: rgba(255, 255, 255, 0.9);
+  --color-palette-common-black: #000000;
+  --color-palette-common-black-opacity-3: rgba(0, 0, 0, 0.03);
+  --color-palette-common-black-opacity-5: rgba(0, 0, 0, 0.05);
+  --color-palette-common-black-opacity-10: rgba(0, 0, 0, 0.1);
+  --color-palette-common-black-opacity-12: rgba(0, 0, 0, 0.12);
+  --color-palette-common-black-opacity-30: rgba(0, 0, 0, 0.3);
+  --color-palette-common-black-opacity-50: rgba(0, 0, 0, 0.5);
+  --color-palette-common-black-opacity-60: rgba(0, 0, 0, 0.6);
+  --color-palette-common-black-opacity-90: rgba(0, 0, 0, 0.9);
+  --color-palette-gray-10: #f9fafa;
+  --color-palette-gray-20: #f5f6f6;
+  --color-palette-gray-30: #ecedee;
+  --color-palette-gray-50: #e2e5e6;
+  --color-palette-gray-80: #d0d4d6;
+  --color-palette-gray-100: #c6cbcd;
+  --color-palette-gray-150: #bdc2c5;
+  --color-palette-gray-200: #b3babd;
+  --color-palette-gray-250: #aab1b5;
+  --color-palette-gray-300: #a1a9ad;
+  --color-palette-gray-400: #878f91;
+  --color-palette-gray-450: #80878a;
+  --color-palette-gray-500: #707679;
+  --color-palette-gray-550: #606567;
+  --color-palette-gray-600: #505456;
+  --color-palette-gray-700: #393b3d;
+  --color-palette-gray-800: #292b2b;
+  --color-palette-gray-900: #1f2020;
+  --color-palette-gray-950: #181818;
+  --color-palette-gray-970: #121212;
+  --color-palette-gray-990: #050505;
+  --color-palette-gray-30-opacity-30: rgba(236, 237, 238, 0.3);
+  --color-palette-gray-80-opacity-30: rgba(208, 212, 214, 0.3);
+  --color-palette-gray-250-opacity-10: rgba(170, 177, 181, 0.1);
+  --color-palette-gray-400-opacity-30: rgba(135, 143, 145, 0.3);
+  --color-palette-gray-400-opacity-60: rgba(135, 143, 145, 0.6);
+  --color-palette-gray-550-opacity-30: rgba(96, 101, 103, 0.3);
+  --color-palette-gray-700-opacity-30: rgba(57, 59, 61, 0.3);
+  --color-palette-gray-800-opacity-30: rgba(41, 43, 43, 0.3);
+  --color-palette-red-50: #fff0f0;
+  --color-palette-red-100: #ffd6d6;
+  --color-palette-red-150: #ffadad;
+  --color-palette-red-200: #ff8484;
+  --color-palette-red-300: #ff5b5b;
+  --color-palette-red-400: #ff3333;
+  --color-palette-red-500: #e52d2d;
+  --color-palette-red-600: #c42727;
+  --color-palette-red-700: #991e1e;
+  --color-palette-red-800: #731717;
+  --color-palette-red-900: #4c0f0f;
+  --color-palette-red-950: #300a0a;
+  --color-palette-red-400-opacity-5: rgba(255, 51, 51, 0.05);
+  --color-palette-red-400-opacity-8: rgba(255, 51, 51, 0.08);
+  --color-palette-red-400-opacity-12: rgba(255, 51, 51, 0.12);
+  --color-palette-orange-50: #fff4f0;
+  --color-palette-orange-100: #ffe0d6;
+  --color-palette-orange-150: #ffc2ad;
+  --color-palette-orange-200: #ffa385;
+  --color-palette-orange-300: #ff855c;
+  --color-palette-orange-400: #ff6734;
+  --color-palette-orange-500: #e55c2e;
+  --color-palette-orange-600: #bf4d27;
+  --color-palette-orange-700: #993d1f;
+  --color-palette-orange-800: #732d17;
+  --color-palette-orange-900: #4c1f0f;
+  --color-palette-orange-950: #380b0b;
+  --color-palette-orange-400-opacity-5: rgba(255, 103, 52, 0.05);
+  --color-palette-orange-400-opacity-8: rgba(255, 103, 52, 0.08);
+  --color-palette-orange-400-opacity-12: rgba(255, 103, 52, 0.12);
+  --color-palette-yellow-50: #fff8eb;
+  --color-palette-yellow-100: #ffeecc;
+  --color-palette-yellow-150: #ffdd99;
+  --color-palette-yellow-200: #ffcc66;
+  --color-palette-yellow-300: #ffbb33;
+  --color-palette-yellow-400: #ffaa00;
+  --color-palette-yellow-500: #e59900;
+  --color-palette-yellow-600: #bf7f00;
+  --color-palette-yellow-700: #996600;
+  --color-palette-yellow-800: #734d00;
+  --color-palette-yellow-900: #402a00;
+  --color-palette-yellow-950: #2e1d00;
+  --color-palette-yellow-400-opacity-5: rgba(255, 170, 0, 0.05);
+  --color-palette-yellow-400-opacity-8: rgba(255, 170, 0, 0.08);
+  --color-palette-yellow-400-opacity-12: rgba(255, 170, 0, 0.12);
+  --color-palette-green-50: #ebfaec;
+  --color-palette-green-100: #ccf2cf;
+  --color-palette-green-150: #99e59f;
+  --color-palette-green-200: #66d86f;
+  --color-palette-green-300: #33cb3f;
+  --color-palette-green-400: #00bf10;
+  --color-palette-green-500: #00a60e;
+  --color-palette-green-600: #008c0c;
+  --color-palette-green-700: #00730a;
+  --color-palette-green-800: #005907;
+  --color-palette-green-900: #003304;
+  --color-palette-green-950: #002402;
+  --color-palette-green-400-opacity-5: rgba(0, 191, 16, 0.05);
+  --color-palette-green-400-opacity-8: rgba(0, 191, 16, 0.08);
+  --color-palette-green-400-opacity-12: rgba(0, 191, 16, 0.12);
+  --color-palette-sky-blue-50: #f0f7ff;
+  --color-palette-sky-blue-100: #d6eaff;
+  --color-palette-sky-blue-150: #add6ff;
+  --color-palette-sky-blue-200: #85c1ff;
+  --color-palette-sky-blue-300: #5cadff;
+  --color-palette-sky-blue-400: #3499ff;
+  --color-palette-sky-blue-500: #2e89e5;
+  --color-palette-sky-blue-600: #2673bf;
+  --color-palette-sky-blue-700: #1f5c99;
+  --color-palette-sky-blue-800: #174673;
+  --color-palette-sky-blue-900: #102e4d;
+  --color-palette-sky-blue-950: #091b2e;
+  --color-palette-sky-blue-400-opacity-5: rgba(52, 153, 255, 0.05);
+  --color-palette-sky-blue-400-opacity-8: rgba(52, 153, 255, 0.08);
+  --color-palette-sky-blue-400-opacity-12: rgba(52, 153, 255, 0.12);
+  --color-palette-blue-50: #f0f5ff;
+  --color-palette-blue-100: #d1e0ff;
+  --color-palette-blue-150: #a3c1ff;
+  --color-palette-blue-200: #75a3ff;
+  --color-palette-blue-300: #4a86ff;
+  --color-palette-blue-400: #216bff;
+  --color-palette-blue-500: #1d5fe3;
+  --color-palette-blue-600: #1451cc;
+  --color-palette-blue-700: #0f3d99;
+  --color-palette-blue-800: #0c2e73;
+  --color-palette-blue-900: #081f4d;
+  --color-palette-blue-950: #06183d;
+  --color-palette-blue-400-opacity-5: rgba(51, 119, 255, 0.05);
+  --color-palette-blue-400-opacity-8: rgba(51, 119, 255, 0.08);
+  --color-palette-blue-400-opacity-12: rgba(51, 119, 255, 0.12);
+  --color-palette-blue-400-opacity-90: rgba(51, 119, 255, 0.9);
+  --color-palette-blue-gray-50: #ebeef2;
+  --color-palette-blue-gray-100: #d3d8e0;
+  --color-palette-blue-gray-150: #b6bdc9;
+  --color-palette-blue-gray-200: #8591a5;
+  --color-palette-blue-gray-300: #6d7b93;
+  --color-palette-blue-gray-400: #556581;
+  --color-palette-blue-gray-500: #3d4f6f;
+  --color-palette-blue-gray-600: #354561;
+  --color-palette-blue-gray-700: #2d3b53;
+  --color-palette-blue-gray-800: #263145;
+  --color-palette-blue-gray-900: #1e2737;
+  --color-palette-blue-gray-950: #161d29;
+  --color-palette-blue-gray-200-opacity-8: rgba(133, 145, 165, 0.08);
+  --color-palette-blue-gray-500-opacity-5: rgba(61, 79, 111, 0.05);
+  --color-palette-blue-gray-500-opacity-90: rgba(61, 79, 111, 0.9);
+  --color-palette-purple-50: #f2f0ff;
+  --color-palette-purple-100: #e3deff;
+  --color-palette-purple-150: #cbc2ff;
+  --color-palette-purple-200: #ab9ef0;
+  --color-palette-purple-300: #8c7be0;
+  --color-palette-purple-400: #6e52ff;
+  --color-palette-purple-500: #644be8;
+  --color-palette-purple-600: #5740c9;
+  --color-palette-purple-700: #4735a6;
+  --color-palette-purple-800: #3c2d8c;
+  --color-palette-purple-900: #291e5f;
+  --color-palette-purple-950: #1b143f;
+  --color-palette-purple-400-opacity-5: rgba(116, 99, 242, 0.05);
+  --color-palette-purple-400-opacity-8: rgba(116, 99, 242, 0.08);
+  --color-palette-purple-400-opacity-12: rgba(116, 99, 242, 0.12);
+  --color-palette-purple-400-opacity-90: rgba(116, 99, 242, 0.9);
+  --color-palette-lavender-50: #f7efff;
+  --color-palette-lavender-100: #efe0ff;
+  --color-palette-lavender-150: #e0c2ff;
+  --color-palette-lavender-200: #d1a3ff;
+  --color-palette-lavender-300: #c285ff;
+  --color-palette-lavender-400: #b367ff;
+  --color-palette-lavender-500: #a15de5;
+  --color-palette-lavender-600: #864dbf;
+  --color-palette-lavender-700: #6b3e99;
+  --color-palette-lavender-800: #512e73;
+  --color-palette-lavender-900: #361f4d;
+  --color-palette-lavender-950: #271738;
+  --color-palette-lavender-400-opacity-5: rgba(179, 103, 255, 0.05);
+  --color-palette-lavender-400-opacity-8: rgba(179, 103, 255, 0.08);
+  --color-palette-lavender-400-opacity-12: rgba(179, 103, 255, 0.12);
+  --color-palette-pink-50: #feeefa;
+  --color-palette-pink-100: #fddef6;
+  --color-palette-pink-150: #fccef2;
+  --color-palette-pink-200: #faaeea;
+  --color-palette-pink-300: #f88de2;
+  --color-palette-pink-400: #f55dd6;
+  --color-palette-pink-450: #e356c6;
+  --color-palette-pink-500: #dc53c0;
+  --color-palette-pink-550: #d14fb7;
+  --color-palette-pink-600: #b5449e;
+  --color-palette-pink-700: #8f357c;
+  --color-palette-pink-800: #69275b;
+  --color-palette-pink-900: #4f1d45;
+  --color-palette-pink-950: #30122a;
+  --color-palette-pink-400-opacity-5: rgba(245, 93, 214, 0.05);
+  --color-palette-pink-400-opacity-8: rgba(245, 93, 214, 0.08);
+  --color-palette-pink-400-opacity-12: rgba(245, 93, 214, 0.12);
+  --color-palette-pink-400-opacity-30: rgba(245, 93, 214, 0.3);
+  --color-palette-brown-50: rgb(247, 241, 237);
+  --color-palette-brown-100: rgb(239, 225, 214);
+  --color-palette-brown-150: rgb(224, 195, 174);
+  --color-palette-brown-200: rgb(208, 166, 134);
+  --color-palette-brown-300: rgb(193, 136, 94);
+  --color-palette-brown-400: rgb(178, 107, 54);
+  --color-palette-brown-500: rgb(160, 96, 48);
+  --color-palette-brown-600: #7c4a25;
+  --color-palette-brown-700: #59351b;
+  --color-palette-brown-800: #472a15;
+  --color-palette-brown-900: #362010;
+  --color-palette-brown-950: #29190c;
+  --color-palette-brown-400-opacity-5: rgba(178, 107, 54, 0.05);
+  --color-palette-brown-400-opacity-12: rgba(178, 107, 54, 0.12);
+  --color-palette-brown-500-opacity-5: rgba(160, 96, 48, 0.05);
+  --color-palette-brown-500-opacity-8: rgba(160, 96, 48, 0.08);
+  --color-palette-brown-500-opacity-12: rgba(160, 96, 48, 0.12);
+}
+
+/* Semantic colors -> text-semantic-text-strong, bg-semantic-fill-tertiary, border-semantic-border-primary, ... */
+@theme static {
+  --color-semantic-divider: #efefef;
+  --color-semantic-background-base: #f5f5f5;
+  --color-semantic-background-surface: #ffffff;
+  --color-semantic-background-elevated: #ffffff;
+  --color-semantic-background-on-surface: #fafafa;
+  --color-semantic-background-on-elevated: #fafafa;
+  --color-semantic-background-surface-inverse: #121212;
+  --color-semantic-background-dimmed: rgba(0, 0, 0, 0.46);
+  --color-semantic-fill-strong: #121212;
+  --color-semantic-fill-primary: #e8e8e8;
+  --color-semantic-fill-secondary: #efefef;
+  --color-semantic-fill-teritary: #f5f5f5;
+  --color-semantic-fill-tertiary: var(--color-palette-gray-20); /* zds */
+  --color-semantic-fill-strong-inverse: #ffffff;
+  --color-semantic-fill-disabled: rgba(0, 0, 0, 0.03);
+  --color-semantic-fill-product-dimmed: rgba(0, 0, 0, 0.02);
+  --color-semantic-border-strong: #121212;
+  --color-semantic-border-primary: #efefef;
+  --color-semantic-border-secondary: #d6d6d6;
+  --color-semantic-border-teritary: #b8b8b8;
+  --color-semantic-border-disabled: #efefef;
+  --color-semantic-border-active: #b8b8b8;
+  --color-semantic-text-strong: #000000;
+  --color-semantic-text-primary: #121212;
+  --color-semantic-text-secondary: #555555;
+  --color-semantic-text-teritary: #8a8a8a;
+  --color-semantic-text-quaternary: #a3a3a3;
+  --color-semantic-text-disabled: #b8b8b8;
+  --color-semantic-text-strong-inverse: #ffffff;
+  --color-semantic-icon-strong: #000000;
+  --color-semantic-icon-primary: #121212;
+  --color-semantic-icon-secondary: #555555;
+  --color-semantic-icon-teritary: #8a8a8a;
+  --color-semantic-icon-quaternary: #b8b8b8;
+  --color-semantic-icon-disabled: #c9c9c9;
+  --color-semantic-icon-strong-inverse: #ffffff;
+  --color-semantic-accent-coral-primary: #ff5d42;
+  --color-semantic-accent-coral-border: #ffcdc5;
+  --color-semantic-accent-coral-background: #fff3f0;
+  --color-semantic-accent-sky-blue-primary: #51c0ff;
+  --color-semantic-accent-sky-blue-border: #a8d8ff;
+  --color-semantic-accent-sky-blue-background: #f2f9ff;
+  --color-semantic-accent-lavendar-primary: #bc6ea4;
+  --color-semantic-accent-lavendar-border: #e7c7de;
+  --color-semantic-accent-lavendar-background: #f9ebf3;
+  --color-semantic-state-positive-primary: #00bf10;
+  --color-semantic-state-positive-background: #ecfff1;
+  --color-semantic-state-negative-primary: #e51c00;
+  --color-semantic-state-negative-background: #fff6ff;
+  --color-semantic-component-control-active-fill: #262626;
+  --color-semantic-component-control-active-text: #b8b8b8;
+  --color-semantic-component-control-active-ui: #c9c9c9;
+  --color-semantic-component-control-active-divider: #f5f5f5;
+  --color-semantic-brand-main: #ff5d4f;
+  --color-semantic-brand-sub-1: #ff978d;
+  --color-semantic-brand-sub-2: #e7b0ff;
+  --color-semantic-icon-tertiary: var(--color-palette-gray-400); /* zds */
+  --color-semantic-fill-button-dimmed: rgba(85, 85, 85, 0.3);
+  --color-semantic-fill-primary-inverse: var(--color-palette-gray-970); /* zds */
+  --color-semantic-divider-thin: var(--color-palette-common-black-opacity-5); /* zds */
+  --color-semantic-divider-thin-strong: var(--color-palette-common-black-opacity-12); /* zds */
+  --color-semantic-divider-bold: var(--color-palette-common-black-opacity-5); /* zds */
+  --color-semantic-text-tertiary: #8a8a8a; /* zds */
+  --color-semantic-static-white: var(--color-palette-common-white); /* zds */
+  --color-semantic-static-black: var(--color-palette-common-black); /* zds */
+  --color-semantic-accent-pink-primary: var(--color-palette-pink-400); /* zds */
+  --color-semantic-accent-pink-border: var(--color-palette-pink-150); /* zds */
+  --color-semantic-accent-pink-background: var(--color-palette-pink-400-opacity-8); /* zds */
+  --color-semantic-accent-purple-primary: var(--color-palette-purple-400); /* zds */
+  --color-semantic-accent-purple-border: var(--color-palette-purple-150); /* zds */
+  --color-semantic-accent-purple-background: var(--color-palette-purple-400-opacity-8); /* zds */
+  --color-semantic-sub-red-primary: var(--color-palette-red-400); /* zds */
+  --color-semantic-sub-red-border: var(--color-palette-red-100); /* zds */
+  --color-semantic-sub-red-background: var(--color-palette-red-400-opacity-8); /* zds */
+  --color-semantic-sub-blue-primary: var(--color-palette-blue-400); /* zds */
+  --color-semantic-sub-blue-border: var(--color-palette-blue-100); /* zds */
+  --color-semantic-sub-blue-background: var(--color-palette-blue-400-opacity-8); /* zds */
+  --color-semantic-sub-orange-primary: var(--color-palette-orange-400); /* zds */
+  --color-semantic-sub-orange-border: var(--color-palette-orange-100); /* zds */
+  --color-semantic-sub-orange-background: var(--color-palette-orange-400-opacity-8); /* zds */
+  --color-semantic-sub-yellow-primary: var(--color-palette-yellow-400); /* zds */
+  --color-semantic-sub-yellow-border: var(--color-palette-yellow-100); /* zds */
+  --color-semantic-sub-yellow-background: var(--color-palette-yellow-400-opacity-8); /* zds */
+  --color-semantic-sub-sky-blue-primary: var(--color-palette-sky-blue-400); /* zds */
+  --color-semantic-sub-sky-blue-border: var(--color-palette-sky-blue-100); /* zds */
+  --color-semantic-sub-sky-blue-background: var(--color-palette-sky-blue-400-opacity-8); /* zds */
+  --color-semantic-sub-lavender-primary: var(--color-palette-lavender-400); /* zds */
+  --color-semantic-sub-lavender-border: var(--color-palette-lavender-100); /* zds */
+  --color-semantic-sub-lavender-background: var(--color-palette-lavender-400-opacity-8); /* zds */
+  --color-semantic-sub-brown-primary: var(--color-palette-brown-500); /* zds */
+  --color-semantic-sub-brown-border: var(--color-palette-brown-150); /* zds */
+  --color-semantic-sub-brown-background: var(--color-palette-brown-500-opacity-8); /* zds */
+  --color-semantic-brand-zigzag: #fa6ee3; /* zds */
+  --color-semantic-brand-selected: #ff4c34; /* zds */
+  --color-semantic-brand-kakao: #fee500; /* zds */
+  --color-semantic-service-z-delivery-primary: var(--color-palette-purple-400); /* zds */
+  --color-semantic-service-z-delivery-background: var(--color-palette-purple-400-opacity-8); /* zds */
+  --color-semantic-service-brand-fast-ship-primary: var(--color-palette-blue-gray-500); /* zds */
+  --color-semantic-service-brand-fast-ship-background: var(--color-palette-blue-gray-500-opacity-5); /* zds */
+  --color-semantic-service-store-zigzin-primary: var(--color-palette-blue-400); /* zds */
+  --color-semantic-service-store-zigzin-background: var(--color-palette-blue-400-opacity-8); /* zds */
+}
+
+/* Typography (Piyonna DS 1.0.0, head.css Typo_{Size}_{Weight}): per-size tokens, one utility per weight. */
+@theme static {
+  --typo-48-size: 48px;
+  --typo-48-leading: 120%;
+  --typo-48-tracking: 0.01em;
+  --typo-40-size: 40px;
+  --typo-40-leading: 120%;
+  --typo-40-tracking: 0.01em;
+  --typo-32-size: 32px;
+  --typo-32-leading: 121%;
+  --typo-32-tracking: 0.01em;
+  --typo-28-size: 28px;
+  --typo-28-leading: 124%;
+  --typo-28-tracking: 0.01em;
+  --typo-24-size: 24px;
+  --typo-24-leading: 132%;
+  --typo-24-tracking: 0.02em;
+  --typo-24-tracking-strong: 0.01em;
+  --typo-20-size: 20px;
+  --typo-20-leading: 132%;
+  --typo-20-tracking: 0.015em;
+  --typo-20-tracking-strong: 0.01em;
+  --typo-18-size: 18px;
+  --typo-18-leading: 146%;
+  --typo-18-tracking: 0.02em;
+  --typo-18-tracking-strong: 0.015em;
+  --typo-17-size: 17px;
+  --typo-17-leading: 146%;
+  --typo-17-tracking: 0.02em;
+  --typo-17-tracking-strong: 0.015em;
+  --typo-16-size: 16px;
+  --typo-16-leading: 146%;
+  --typo-16-tracking: 0.022em;
+  --typo-16-tracking-strong: 0.015em;
+  --typo-15-size: 15px;
+  --typo-15-leading: 146%;
+  --typo-15-tracking: 0.022em;
+  --typo-15-tracking-strong: 0.015em;
+  --typo-14-size: 14px;
+  --typo-14-leading: 148%;
+  --typo-14-tracking: 0.022em;
+  --typo-14-tracking-strong: 0.015em;
+  --typo-13-size: 13px;
+  --typo-13-leading: 148%;
+  --typo-13-tracking: 0.022em;
+  --typo-13-tracking-strong: 0.015em;
+  --typo-12-size: 12px;
+  --typo-12-leading: 148%;
+  --typo-12-tracking: 0.022em;
+  --typo-12-tracking-strong: 0.015em;
+  --typo-11-size: 11px;
+  --typo-11-leading: 148%;
+  --typo-11-tracking: 0.022em;
+  --typo-11-tracking-strong: 0.015em;
+  --typo-10-size: 10px;
+  --typo-10-leading: 148%;
+  --typo-10-tracking: 0.018em;
+  --typo-10-tracking-strong: 0.008em;
+  --typo-9-size: 9px;
+  --typo-9-leading: 148%;
+  --typo-9-tracking: 0.018em;
+  --typo-9-tracking-strong: 0.008em;
+}
+
+@utility typo-48-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-48-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-48-leading) !important;
+  letter-spacing: var(--typo-48-tracking) !important;
+}
+@utility typo-48-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-48-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-48-leading) !important;
+  letter-spacing: var(--typo-48-tracking) !important;
+}
+@utility typo-48-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-48-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-48-leading) !important;
+  letter-spacing: var(--typo-48-tracking) !important;
+}
+@utility typo-48-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-48-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-48-leading) !important;
+  letter-spacing: var(--typo-48-tracking) !important;
+}
+@utility typo-40-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-40-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-40-leading) !important;
+  letter-spacing: var(--typo-40-tracking) !important;
+}
+@utility typo-40-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-40-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-40-leading) !important;
+  letter-spacing: var(--typo-40-tracking) !important;
+}
+@utility typo-40-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-40-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-40-leading) !important;
+  letter-spacing: var(--typo-40-tracking) !important;
+}
+@utility typo-40-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-40-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-40-leading) !important;
+  letter-spacing: var(--typo-40-tracking) !important;
+}
+@utility typo-32-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-32-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-32-leading) !important;
+  letter-spacing: var(--typo-32-tracking) !important;
+}
+@utility typo-32-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-32-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-32-leading) !important;
+  letter-spacing: var(--typo-32-tracking) !important;
+}
+@utility typo-32-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-32-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-32-leading) !important;
+  letter-spacing: var(--typo-32-tracking) !important;
+}
+@utility typo-32-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-32-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-32-leading) !important;
+  letter-spacing: var(--typo-32-tracking) !important;
+}
+@utility typo-28-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-28-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-28-leading) !important;
+  letter-spacing: var(--typo-28-tracking) !important;
+}
+@utility typo-28-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-28-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-28-leading) !important;
+  letter-spacing: var(--typo-28-tracking) !important;
+}
+@utility typo-28-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-28-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-28-leading) !important;
+  letter-spacing: var(--typo-28-tracking) !important;
+}
+@utility typo-28-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-28-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-28-leading) !important;
+  letter-spacing: var(--typo-28-tracking) !important;
+}
+@utility typo-24-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-24-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-24-leading) !important;
+  letter-spacing: var(--typo-24-tracking) !important;
+}
+@utility typo-24-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-24-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-24-leading) !important;
+  letter-spacing: var(--typo-24-tracking) !important;
+}
+@utility typo-24-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-24-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-24-leading) !important;
+  letter-spacing: var(--typo-24-tracking-strong) !important;
+}
+@utility typo-24-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-24-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-24-leading) !important;
+  letter-spacing: var(--typo-24-tracking-strong) !important;
+}
+@utility typo-20-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-20-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-20-leading) !important;
+  letter-spacing: var(--typo-20-tracking) !important;
+}
+@utility typo-20-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-20-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-20-leading) !important;
+  letter-spacing: var(--typo-20-tracking) !important;
+}
+@utility typo-20-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-20-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-20-leading) !important;
+  letter-spacing: var(--typo-20-tracking-strong) !important;
+}
+@utility typo-20-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-20-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-20-leading) !important;
+  letter-spacing: var(--typo-20-tracking-strong) !important;
+}
+@utility typo-18-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-18-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-18-leading) !important;
+  letter-spacing: var(--typo-18-tracking) !important;
+}
+@utility typo-18-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-18-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-18-leading) !important;
+  letter-spacing: var(--typo-18-tracking) !important;
+}
+@utility typo-18-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-18-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-18-leading) !important;
+  letter-spacing: var(--typo-18-tracking-strong) !important;
+}
+@utility typo-18-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-18-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-18-leading) !important;
+  letter-spacing: var(--typo-18-tracking-strong) !important;
+}
+@utility typo-17-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-17-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-17-leading) !important;
+  letter-spacing: var(--typo-17-tracking) !important;
+}
+@utility typo-17-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-17-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-17-leading) !important;
+  letter-spacing: var(--typo-17-tracking) !important;
+}
+@utility typo-17-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-17-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-17-leading) !important;
+  letter-spacing: var(--typo-17-tracking-strong) !important;
+}
+@utility typo-17-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-17-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-17-leading) !important;
+  letter-spacing: var(--typo-17-tracking-strong) !important;
+}
+@utility typo-16-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-16-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-16-leading) !important;
+  letter-spacing: var(--typo-16-tracking) !important;
+}
+@utility typo-16-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-16-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-16-leading) !important;
+  letter-spacing: var(--typo-16-tracking) !important;
+}
+@utility typo-16-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-16-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-16-leading) !important;
+  letter-spacing: var(--typo-16-tracking-strong) !important;
+}
+@utility typo-16-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-16-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-16-leading) !important;
+  letter-spacing: var(--typo-16-tracking-strong) !important;
+}
+@utility typo-15-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-15-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-15-leading) !important;
+  letter-spacing: var(--typo-15-tracking) !important;
+}
+@utility typo-15-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-15-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-15-leading) !important;
+  letter-spacing: var(--typo-15-tracking) !important;
+}
+@utility typo-15-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-15-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-15-leading) !important;
+  letter-spacing: var(--typo-15-tracking-strong) !important;
+}
+@utility typo-15-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-15-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-15-leading) !important;
+  letter-spacing: var(--typo-15-tracking-strong) !important;
+}
+@utility typo-14-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-14-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-14-leading) !important;
+  letter-spacing: var(--typo-14-tracking) !important;
+}
+@utility typo-14-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-14-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-14-leading) !important;
+  letter-spacing: var(--typo-14-tracking) !important;
+}
+@utility typo-14-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-14-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-14-leading) !important;
+  letter-spacing: var(--typo-14-tracking-strong) !important;
+}
+@utility typo-14-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-14-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-14-leading) !important;
+  letter-spacing: var(--typo-14-tracking-strong) !important;
+}
+@utility typo-13-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-13-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-13-leading) !important;
+  letter-spacing: var(--typo-13-tracking) !important;
+}
+@utility typo-13-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-13-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-13-leading) !important;
+  letter-spacing: var(--typo-13-tracking) !important;
+}
+@utility typo-13-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-13-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-13-leading) !important;
+  letter-spacing: var(--typo-13-tracking-strong) !important;
+}
+@utility typo-13-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-13-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-13-leading) !important;
+  letter-spacing: var(--typo-13-tracking-strong) !important;
+}
+@utility typo-12-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-12-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-12-leading) !important;
+  letter-spacing: var(--typo-12-tracking) !important;
+}
+@utility typo-12-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-12-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-12-leading) !important;
+  letter-spacing: var(--typo-12-tracking) !important;
+}
+@utility typo-12-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-12-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-12-leading) !important;
+  letter-spacing: var(--typo-12-tracking-strong) !important;
+}
+@utility typo-12-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-12-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-12-leading) !important;
+  letter-spacing: var(--typo-12-tracking-strong) !important;
+}
+@utility typo-11-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-11-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-11-leading) !important;
+  letter-spacing: var(--typo-11-tracking) !important;
+}
+@utility typo-11-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-11-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-11-leading) !important;
+  letter-spacing: var(--typo-11-tracking) !important;
+}
+@utility typo-11-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-11-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-11-leading) !important;
+  letter-spacing: var(--typo-11-tracking-strong) !important;
+}
+@utility typo-11-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-11-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-11-leading) !important;
+  letter-spacing: var(--typo-11-tracking-strong) !important;
+}
+@utility typo-10-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-10-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-10-leading) !important;
+  letter-spacing: var(--typo-10-tracking) !important;
+}
+@utility typo-10-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-10-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-10-leading) !important;
+  letter-spacing: var(--typo-10-tracking) !important;
+}
+@utility typo-10-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-10-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-10-leading) !important;
+  letter-spacing: var(--typo-10-tracking-strong) !important;
+}
+@utility typo-10-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-10-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-10-leading) !important;
+  letter-spacing: var(--typo-10-tracking-strong) !important;
+}
+@utility typo-9-regular {
+  font-family: var(--font-sans);
+  font-size: var(--typo-9-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--typo-9-leading) !important;
+  letter-spacing: var(--typo-9-tracking) !important;
+}
+@utility typo-9-medium {
+  font-family: var(--font-sans);
+  font-size: var(--typo-9-size) !important;
+  font-weight: 500 !important;
+  line-height: var(--typo-9-leading) !important;
+  letter-spacing: var(--typo-9-tracking) !important;
+}
+@utility typo-9-semibold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-9-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--typo-9-leading) !important;
+  letter-spacing: var(--typo-9-tracking-strong) !important;
+}
+@utility typo-9-bold {
+  font-family: var(--font-sans);
+  font-size: var(--typo-9-size) !important;
+  font-weight: 700 !important;
+  line-height: var(--typo-9-leading) !important;
+  letter-spacing: var(--typo-9-tracking-strong) !important;
+}
+
+/* Minimal globals the theme's base.css / compiled.css set and the site relies on. */
+@layer base {
+  :root {
+    --max-desktop-page-width: 1440px;
+    --page-x-padding: 16px;
+  }
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+  html {
+    scrollbar-width: none; /* theme base.css */
+    scroll-behavior: smooth;
+  }
+  @media (max-width: 1024px) {
+    html {
+      overflow-x: hidden;
+    }
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    margin: 0;
+    overflow-x: clip;
+    font-family: var(--font-sans);
+    /* Live body: 14px / 1.6 / rgba(0,0,0,.81) (theme base.css), not the semantic text color. */
+    font-size: 14px;
+    line-height: 1.6;
+    color: rgb(0 0 0 / 0.81);
+    -webkit-font-smoothing: antialiased; /* theme base.css */
+    background: var(--color-semantic-background-surface);
+    /* Fixed header group: the vars come from components/layout/layout.css. */
+    padding-top: calc(var(--header-height, 0px) + var(--announcement-bar-height, 0px) + var(--desktop-header-menus-height, 0px));
+  }
+  /* Live theme base.css */
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    overflow-wrap: break-word;
+  }
+  /* The theme's reset let dialogs inherit the page text color instead of the UA's CanvasText. */
+  dialog {
+    color: inherit;
+  }
+  button {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+}

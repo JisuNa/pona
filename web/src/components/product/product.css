@@ -1,0 +1,4 @@
+/* The theme moves the brand wall track from JS; a CSS loop reproduces it. */
+@keyframes pdp-brand-marquee {
+  to { transform: translateX(calc(-50% - 8px)); }
+}
