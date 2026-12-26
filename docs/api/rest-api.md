@@ -35,7 +35,7 @@
 | 경로 | 서비스 | 공개 경로 |
 |---|---|---|
 | `/members`, `/members/me/**`, `/auth/*` | member | `POST /members`, `POST /auth/login`, `POST /auth/refresh` |
-| `/categories`, `/categories/{categoryId}/products`, `/products/search`, `/products/{productId}` | product | 모두(`GET`) |
+| `/categories`, `/categories/{categoryId}/products`, `/brands`, `/brands/{brandId}/products`, `/products/search`, `/products/{productId}` | product | 모두(`GET`) |
 | `/admin/categories/**`, `/admin/products/**`, `/admin/skus/**` | product | 없음. 관리자 계정을 설계할 때까지 등록하지 않음 |
 
 검사 순서: 모호한 경로 404 → 인증 실패 401 → 등록되지 않은 경로 404. 토큰 없이 등록되지 않은 경로를 부르면 401.
@@ -122,30 +122,34 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200. API 표의 "응답"은 
   - `members` 행을 삭제. 이미 발급한 access 토큰은 만료(기본 30분, gateway 허용 오차 60초)까지 gateway를 통과
   - 비밀번호가 비었거나 공백뿐이면 400 `INVALID_INPUT`. UTF-8 72바이트를 넘으면 잘라서 비교하지 않고 400 `PASSWORD_MISMATCH`
 
-### 카테고리, 상품
+### 카테고리, 브랜드, 상품
 
 | ID | 메서드·경로 | 인증 | 요청 | 응답 | 에러 |
 |---|---|---|---|---|---|
 | B-08 | `GET /categories` | 공개 | 없음 | `items[]`: `id` long, `name` string, `sortOrder` int, `children[]`(같은 구조, 최대 3단계) | - |
-| B-09 | `GET /products/search` | 공개 | 쿼리: `keyword` string 필수(1~255자), `sort`?, 페이지 | 페이지. `items[]`: `id` long, `categoryId` long, `name` string, `price` long, `soldOut` boolean | - |
+| B-09 | `GET /products/search` | 공개 | 쿼리: `keyword` string 필수(1~255자), `sort`?, 페이지 | 페이지. `items[]`: `id` long, `categoryId` long, `brandId` long, `brandName` string, `name` string, `price` long, `soldOut` boolean | - |
 | B-10 | `GET /categories/{categoryId}/products` | 공개 | 쿼리: `sort`?, 페이지 | B-09와 같음 | 404 `CATEGORY_NOT_FOUND` |
-| B-11 | `GET /products/{productId}` | 공개 | 없음 | `id`, `categoryId`, `name`, `description`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `price`, `soldOut`, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
+| B-11 | `GET /products/{productId}` | 공개 | 없음 | `id`, `categoryId`, `brandId`, `brandName`, `name`, `description`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `price`, `soldOut`, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
+| B-12 | `GET /brands` | 공개 | 없음 | `items[]`: `id` long, `name` string | - |
+| B-13 | `GET /brands/{brandId}/products` | 공개 | 쿼리: `sort`?, 페이지 | B-09와 같음 | 404 `BRAND_NOT_FOUND` |
 
 - B-08: 같은 상위 카테고리 안에서 `sortOrder`, `id` 오름차순
-- B-09~B-11 노출 기준: 상품과 SKU가 모두 `ON_SALE`인 것만 노출하고, 판매 중 SKU가 없는 상품은 제외(B-11은 404). 재고가 0인 SKU는 `soldOut`이고, 노출하는 SKU가 모두 `soldOut`이면 상품도 `soldOut`
-- B-09, B-10 `price`: 재고가 있는 판매 중 SKU의 최저가. 모두 품절이면 판매 중 SKU의 최저가
+- B-09~B-11, B-13 노출 기준: 상품과 SKU가 모두 `ON_SALE`인 것만 노출하고, 판매 중 SKU가 없는 상품은 제외(B-11은 404). 재고가 0인 SKU는 `soldOut`이고, 노출하는 SKU가 모두 `soldOut`이면 상품도 `soldOut`
+- B-09, B-10, B-13 `price`: 재고가 있는 판매 중 SKU의 최저가. 모두 품절이면 판매 중 SKU의 최저가
 - B-09: `keyword`는 앞뒤 공백을 없앤 뒤 상품명 부분 일치로 검색. 누락, 공백뿐, 255자 초과는 400. `%`, `_`, `\`는 문자 그대로 검색
 - B-10: 하위 카테고리의 상품도 포함. 카테고리는 있고 상품이 없으면 빈 `items`
-- B-09, B-10: 표에 없는 쿼리(B-09의 `categoryId`, B-10의 `keyword` 등)는 무시
+- B-09, B-10, B-13: 표에 없는 쿼리(B-09의 `categoryId`, B-10의 `keyword` 등)는 무시
 - B-09, B-10 **변경 필요**: 기존 `GET /products`(`categoryId`, `keyword`)를 제거하고 두 API로 대체. `product_options` 대신 `product_skus`로 조회하고 `soldOut`을 추가. 없는 카테고리는 200 빈 목록에서 404 `CATEGORY_NOT_FOUND`로 변경
 - B-11 **변경 필요**: 기존 `options[]`(`id`, `name`, `price`)를 `optionGroups[]`, `skus[]`로 대체
   - 옵션값은 판매 중 SKU가 쓰는 것만 노출
   - 옵션 종류는 `id`, 옵션값은 `sort_order`, `id` 오름차순
   - 옵션이 없는 상품은 `optionGroups`가 비어 있고 `skus`는 `optionValueIds`가 빈 1개
+- B-12: `name`, `id` 오름차순. 브랜드가 없으면 빈 `items`
+- B-13: 브랜드는 있고 상품이 없으면 빈 `items`
 
 #### 상품 목록 정렬
 
-B-09, B-10의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
+B-09, B-10, B-13의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
 
 | 값 | 정렬 | 같은 값일 때 |
 |---|---|---|

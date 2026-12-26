@@ -34,10 +34,11 @@ class ProductEntity(
     var id: Long? = null
         protected set
 
-    fun toDomain(): Product = Product(
+    fun toDomain(brandName: String): Product = Product(
         checkNotNull(id),
         categoryId,
         brandId,
+        brandName,
         name,
         description,
         status,

@@ -4,6 +4,7 @@ data class Product(
     val id: Long,
     val categoryId: Long,
     val brandId: Long,
+    val brandName: String,
     val name: String,
     val description: String,
     val status: ProductStatus,

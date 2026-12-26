@@ -16,6 +16,7 @@ import com.pona.product.infrastructure.persistence.entity.ProductEntity
 import com.pona.product.infrastructure.persistence.entity.ProductOptionGroupEntity
 import com.pona.product.infrastructure.persistence.entity.ProductOptionValueEntity
 import com.pona.product.infrastructure.persistence.entity.ProductSkuEntity
+import com.pona.product.infrastructure.persistence.entity.QBrandEntity.Companion.brandEntity
 import com.pona.product.infrastructure.persistence.entity.QProductEntity.Companion.productEntity
 import com.pona.product.infrastructure.persistence.entity.QProductOptionGroupEntity.Companion.productOptionGroupEntity
 import com.pona.product.infrastructure.persistence.entity.QProductOptionValueEntity.Companion.productOptionValueEntity
@@ -42,11 +43,16 @@ class ProductRepositoryAdapter(
     override fun findOnSaleByCategoryIds(categoryIds: Set<Long>, sort: ProductSort, query: PageQuery): PageResult<ProductSummary> =
         findOnSale(productEntity.categoryId.`in`(categoryIds), sort, query)
 
+    override fun findOnSaleByBrandId(brandId: Long, sort: ProductSort, query: PageQuery): PageResult<ProductSummary> =
+        findOnSale(productEntity.brandId.eq(brandId), sort, query)
+
     override fun findById(id: Long): Product? = queryFactory
-        .selectFrom(productEntity)
+        .select(productEntity, brandEntity.name)
+        .from(productEntity)
+        .join(brandEntity).on(brandEntity.id.eq(productEntity.brandId))
         .where(productEntity.id.eq(id))
         .fetchOne()
-        ?.toDomain()
+        ?.let { checkNotNull(it.get(productEntity)).toDomain(checkNotNull(it.get(brandEntity.name))) }
 
     override fun findAll(
         categoryIds: Set<Long>?,
@@ -198,6 +204,8 @@ class ProductRepositoryAdapter(
                     ProductSummary::class.java,
                     productEntity.id,
                     productEntity.categoryId,
+                    brandEntity.id,
+                    brandEntity.name,
                     productEntity.name,
                     price,
                     productSkuEntity.stock.max().eq(0),
@@ -205,8 +213,9 @@ class ProductRepositoryAdapter(
             )
             .from(productEntity)
             .join(productEntity.skus, productSkuEntity)
+            .join(brandEntity).on(brandEntity.id.eq(productEntity.brandId))
             .where(*conditions)
-            .groupBy(productEntity.id, productEntity.categoryId, productEntity.name)
+            .groupBy(productEntity.id, productEntity.categoryId, brandEntity.id, brandEntity.name, productEntity.name)
             .orderBy(*order)
             .offset(query.page.toLong() * query.size)
             .limit(query.size.toLong())

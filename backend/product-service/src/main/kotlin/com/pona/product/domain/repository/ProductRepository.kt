@@ -16,6 +16,8 @@ interface ProductRepository {
 
     fun findOnSaleByCategoryIds(categoryIds: Set<Long>, sort: ProductSort, query: PageQuery): PageResult<ProductSummary>
 
+    fun findOnSaleByBrandId(brandId: Long, sort: ProductSort, query: PageQuery): PageResult<ProductSummary>
+
     fun findById(id: Long): Product?
 
     fun findAll(categoryIds: Set<Long>?, status: ProductStatus?, keyword: String?, query: PageQuery): PageResult<ProductAdminSummary>
