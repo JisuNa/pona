@@ -7,6 +7,7 @@ import com.pona.product.domain.model.PageResult
 import com.pona.product.domain.model.Product
 import com.pona.product.domain.model.ProductSort
 import com.pona.product.domain.model.ProductSummary
+import com.pona.product.domain.repository.BrandRepository
 import com.pona.product.domain.repository.CategoryRepository
 import com.pona.product.domain.repository.ProductRepository
 import org.springframework.stereotype.Service
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional
 class ProductService(
     private val products: ProductRepository,
     private val categories: CategoryRepository,
+    private val brands: BrandRepository,
 ) {
     @Transactional(readOnly = true)
     fun searchOnSale(keyword: String, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
@@ -32,6 +34,13 @@ class ProductService(
         val categoryIds = categories.findTree().subtreeIds(categoryId)
             ?: throw BaseException(ErrorCode.CATEGORY_NOT_FOUND)
         return products.findOnSaleByCategoryIds(categoryIds, sort, query)
+    }
+
+    @Transactional(readOnly = true)
+    fun findOnSaleByBrand(brandId: Long, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
+        val query = PageQuery(page, size)
+        if (!brands.existsById(brandId)) throw BaseException(ErrorCode.BRAND_NOT_FOUND)
+        return products.findOnSaleByBrandId(brandId, sort, query)
     }
 
     @Transactional(readOnly = true)

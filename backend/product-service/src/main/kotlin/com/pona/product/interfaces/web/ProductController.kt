@@ -33,6 +33,15 @@ class ProductController(
     ): SingleResponse<PageResponse<ProductSummaryResponse>> =
         SingleResponse(PageResponse.from(products.findOnSaleByCategory(categoryId, sort, page, size)) { ProductSummaryResponse.from(it) })
 
+    @GetMapping("/brands/{brandId}/products")
+    fun listByBrand(
+        @PathVariable brandId: Long,
+        @RequestParam(defaultValue = "LATEST") sort: ProductSort,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+    ): SingleResponse<PageResponse<ProductSummaryResponse>> =
+        SingleResponse(PageResponse.from(products.findOnSaleByBrand(brandId, sort, page, size)) { ProductSummaryResponse.from(it) })
+
     @GetMapping("/products/{productId}")
     fun detail(@PathVariable productId: Long): SingleResponse<ProductDetailResponse> =
         SingleResponse(ProductDetailResponse.from(products.findOnSaleById(productId)))

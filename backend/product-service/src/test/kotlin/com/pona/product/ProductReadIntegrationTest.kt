@@ -61,6 +61,8 @@ class ProductReadIntegrationTest(
             jsonPath("$.data.items[*].price") { value(contains(12000, 20000, 12000, 9000)) }
             jsonPath("$.data.items[*].soldOut") { value(contains(false, false, false, false)) }
             jsonPath("$.data.items[3].categoryId") { value(100) }
+            jsonPath("$.data.items[3].brandId") { value(1) }
+            jsonPath("$.data.items[3].brandName") { value("브랜드") }
             jsonPath("$.data.items[3].name") { value("기본 셔츠") }
             jsonPath("$.data.page") { value(0) }
             jsonPath("$.data.size") { value(20) }
@@ -128,6 +130,65 @@ class ProductReadIntegrationTest(
             jsonPath("$.code") { value("CATEGORY_NOT_FOUND") }
             jsonPath("$.status") { value(404) }
             jsonPath("$.message") { value("카테고리를 찾을 수 없습니다") }
+        }
+    }
+
+    @Test
+    fun `브랜드 상품은 그 브랜드의 판매 중 상품만 정렬과 페이지를 적용해 조회한다`() {
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (2, '다른 브랜드', '설명')")
+        insertProduct(6, 100, "다른 브랜드 셔츠", brandId = 2)
+        insertSku(61, 6, 10000)
+        val expected = mapOf("LATEST" to listOf(5, 4, 2, 1), "PRICE_ASC" to listOf(1, 5, 2, 4), "PRICE_DESC" to listOf(4, 5, 2, 1))
+        expected.forEach { (sort, ids) ->
+            mockMvc.get("/brands/1/products") { param("sort", sort) }.andExpect {
+                status { isOk() }
+                jsonPath("$.data.items[*].id") { value(contains(*ids.toTypedArray())) }
+                jsonPath("$.data.totalElements") { value(4) }
+            }
+        }
+        mockMvc.get("/brands/1/products") {
+            param("page", "1")
+            param("size", "3")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.data.items[*].id") { value(contains(1)) }
+            jsonPath("$.data.items[0].categoryId") { value(100) }
+            jsonPath("$.data.items[0].name") { value("기본 셔츠") }
+            jsonPath("$.data.items[0].price") { value(9000) }
+            jsonPath("$.data.items[0].soldOut") { value(false) }
+            jsonPath("$.data.page") { value(1) }
+            jsonPath("$.data.size") { value(3) }
+            jsonPath("$.data.totalElements") { value(4) }
+            jsonPath("$.data.totalPages") { value(2) }
+        }
+        mockMvc.get("/brands/2/products").andExpect {
+            status { isOk() }
+            jsonPath("$.data.items[*].id") { value(contains(6)) }
+            jsonPath("$.data.items[0].brandId") { value(2) }
+            jsonPath("$.data.items[0].brandName") { value("다른 브랜드") }
+        }
+        mockMvc.get("/categories/100/products").andExpect {
+            status { isOk() }
+            jsonPath("$.data.items[*].id") { value(contains(6, 5, 1)) }
+            jsonPath("$.data.items[*].brandId") { value(contains(2, 1, 1)) }
+            jsonPath("$.data.items[*].brandName") { value(contains("다른 브랜드", "브랜드", "브랜드")) }
+        }
+    }
+
+    @Test
+    fun `상품이 없는 브랜드는 빈 목록을, 없는 브랜드는 공통 404 응답을 반환한다`() {
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (2, '빈 브랜드', '설명')")
+        mockMvc.get("/brands/2/products").andExpect {
+            status { isOk() }
+            jsonPath("$.data.items") { isArray() }
+            jsonPath("$.data.items") { isEmpty() }
+            jsonPath("$.data.totalElements") { value(0) }
+        }
+        mockMvc.get("/brands/999/products").andExpect {
+            status { isNotFound() }
+            jsonPath("$.code") { value("BRAND_NOT_FOUND") }
+            jsonPath("$.status") { value(404) }
+            jsonPath("$.message") { value("브랜드를 찾을 수 없습니다") }
         }
     }
 
@@ -233,12 +294,13 @@ class ProductReadIntegrationTest(
         ).forEach { (name, value) ->
             search("셔츠", name to value).andExpect { invalidInput() }
             mockMvc.get("/categories/1/products") { param(name, value) }.andExpect { invalidInput() }
+            mockMvc.get("/brands/1/products") { param(name, value) }.andExpect { invalidInput() }
         }
     }
 
     @Test
     fun `숫자가 아닌 경로 변수는 공통 400 응답을 반환한다`() {
-        listOf("/products/abc", "/products/1.5", "/categories/abc/products").forEach { path ->
+        listOf("/products/abc", "/products/1.5", "/categories/abc/products", "/brands/abc/products").forEach { path ->
             mockMvc.get(path).andExpect { invalidInput() }
         }
     }
@@ -269,6 +331,8 @@ class ProductReadIntegrationTest(
             jsonPath("$.code") { value("200.1") }
             jsonPath("$.data.id") { value(6) }
             jsonPath("$.data.categoryId") { value(20) }
+            jsonPath("$.data.brandId") { value(1) }
+            jsonPath("$.data.brandName") { value("브랜드") }
             jsonPath("$.data.name") { value("틴트") }
             jsonPath("$.data.description") { value("틴트 설명") }
             jsonPath("$.data.options") { doesNotExist() }
@@ -327,9 +391,9 @@ class ProductReadIntegrationTest(
         }
     }
 
-    private fun insertProduct(id: Long, categoryId: Long, name: String, status: String = "ON_SALE") = jdbc.update(
-        "INSERT INTO products (id, category_id, brand_id, name, description, status) VALUES (?, ?, 1, ?, ?, ?)",
-        id, categoryId, name, "$name 설명", status,
+    private fun insertProduct(id: Long, categoryId: Long, name: String, status: String = "ON_SALE", brandId: Long = 1) = jdbc.update(
+        "INSERT INTO products (id, category_id, brand_id, name, description, status) VALUES (?, ?, ?, ?, ?, ?)",
+        id, categoryId, brandId, name, "$name 설명", status,
     )
 
     private fun insertSku(
