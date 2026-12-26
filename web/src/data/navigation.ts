@@ -24,13 +24,13 @@ export const drawerSections: { label: string; items: NavItem[] }[] = [
   {
     label: 'Offers',
     items: [
-      { title: 'Holiday Specials', href: '/collections/26-piyonna-holiday' },
+      { title: 'Holiday Specials', href: '/collections/26-pona-holiday' },
       { title: 'Member Deals', href: '/collections/members-deal' },
       { title: 'Flash Sale', href: '/collections/unbeatable-prices' },
       { title: 'Beauty Giveaway', href: '/collections/bf-giveaway-26' },
     ],
   },
-  { label: 'Discover', items: [{ title: 'Only at Piyonna', href: '/collections/exclusive' }] },
+  { label: 'Discover', items: [{ title: 'Only at Pona', href: '/collections/exclusive' }] },
   { label: 'Brands', items: brandLinks },
 ]
 
@@ -154,7 +154,7 @@ export const footerMenus: { group: string; title: string; items: NavItem[] }[] =
       { title: 'Return Center', href: '/pages/return-center' },
     ],
   },
-  { group: 'company', title: 'Company', items: [{ title: 'About Piyonna', href: '/pages/about-us' }] },
+  { group: 'company', title: 'Company', items: [{ title: 'About Pona', href: '/pages/about-us' }] },
 ]
 
 export const trustpilotHref = 'https://www.trustpilot.com/'

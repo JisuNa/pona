@@ -355,7 +355,7 @@
   --color-semantic-service-store-zigzin-background: var(--color-palette-blue-400-opacity-8); /* zds */
 }
 
-/* Typography (Piyonna DS 1.0.0, head.css Typo_{Size}_{Weight}): per-size tokens, one utility per weight. */
+/* Typography (Pona DS 1.0.0, head.css Typo_{Size}_{Weight}): per-size tokens, one utility per weight. */
 @theme static {
   --typo-48-size: 48px;
   --typo-48-leading: 120%;

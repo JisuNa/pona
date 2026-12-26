@@ -33,14 +33,14 @@ export default function Header({ drawerOpen, setDrawerOpen, cartOpen, setCartOpe
       <div
         className="relative mx-auto max-w-[var(--max-desktop-page-width)] after:absolute after:bottom-0 after:left-[calc(50%-50vw)] after:h-px after:w-screen after:bg-semantic-divider-thin after:content-['']"
       >
-        <h1 className="sr-only">Piyonna | Authentic K-beauty</h1>
+        <h1 className="sr-only">Pona | Authentic K-beauty</h1>
         <div className="relative bg-white">
           <div className="relative grid h-[var(--header-height)] grid-cols-[44px_auto_1fr_auto] items-center px-[6px]">
             <div className="w-11">
               <HeaderDrawer open={drawerOpen} setOpen={setDrawerOpen} onSearch={onSearch} categories={categories} />
             </div>
-            <Link href="/" className="text-black lg:absolute lg:inset-x-0 lg:mx-auto lg:w-fit" aria-label="PIYONNA">
-              <Logo className="h-5 w-[71px] lg:h-9 lg:w-[116px]" />
+            <Link href="/" className="text-black lg:absolute lg:inset-x-0 lg:mx-auto lg:w-fit" aria-label="PONA">
+              <Logo className="h-5 w-auto lg:h-9" />
             </Link>
             <div className="col-start-4 flex items-center justify-self-end">
               <SearchButton onClick={onSearch} />

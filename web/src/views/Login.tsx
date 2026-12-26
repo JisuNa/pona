@@ -24,8 +24,8 @@ export default function Login() {
   return (
     <div className={`fixed inset-0 flex flex-col overflow-y-auto bg-white px-[20px] text-[14px] leading-[18.9px] tracking-normal text-black ${FONT}`}>
       <header className="flex shrink-0 justify-center pt-[40px] pb-[20px]">
-        <Link href="/" aria-label="PIYONNA" className={FOCUS}>
-          <Logo className="block h-[27px] w-[100px]" />
+        <Link href="/" aria-label="PONA" className={FOCUS}>
+          <Logo className="block h-[27px] w-auto" />
         </Link>
       </header>
       <main className="mx-auto flex w-full max-w-[379px] flex-1 flex-col justify-center">

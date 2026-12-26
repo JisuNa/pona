@@ -30,7 +30,7 @@ const urbanist = localFont({
 })
 
 export const metadata: Metadata = {
-  title: 'Piyonna | Authentic K-beauty',
+  title: 'Pona | Authentic K-beauty',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
