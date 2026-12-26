@@ -200,6 +200,11 @@ async fn production_routes_are_only_declared_routes() {
         ("POST", "/categories"),
         ("GET", "/categories//products"),
         ("GET", "/categories/1/products/"),
+        ("GET", "/brands/"),
+        ("GET", "/brands/1"),
+        ("POST", "/brands"),
+        ("GET", "/brands//products"),
+        ("GET", "/brands/1/products/"),
         ("GET", "/products"),
         ("POST", "/products"),
         ("POST", "/products/search"),
@@ -236,6 +241,8 @@ async fn product_routes_are_forwarded_to_product_service_without_token() {
     for path in [
         "/categories",
         "/categories/1/products",
+        "/brands",
+        "/brands/1/products?sort=LATEST&page=0&size=20",
         "/products/search?keyword=%EA%B0%80&page=1",
         "/products/1",
     ] {
@@ -244,7 +251,7 @@ async fn product_routes_are_forwarded_to_product_service_without_token() {
         assert_eq!(body["path"], path);
         assert_eq!(body["memberId"], Value::Null, "{path}");
     }
-    assert_eq!(product_calls.load(Ordering::SeqCst), 4);
+    assert_eq!(product_calls.load(Ordering::SeqCst), 6);
     assert_eq!(member_calls.load(Ordering::SeqCst), 0);
 }
 
@@ -373,6 +380,15 @@ async fn only_exact_public_routes_skip_authentication() {
         ("GET", "/categories/1/products?page=1", 200),
         ("GET", "/categories/1/products/", 401),
         ("GET", "/categories//products", 404),
+        ("GET", "/brands", 200),
+        ("GET", "/brands/", 401),
+        ("GET", "/brands/1", 401),
+        ("POST", "/brands", 401),
+        ("GET", "/brands/1/products", 200),
+        ("GET", "/brands/1/products?page=1", 200),
+        ("GET", "/brands/1/products/", 401),
+        ("POST", "/brands/1/products", 401),
+        ("GET", "/brands//products", 404),
         ("GET", "/products", 401),
         ("GET", "/products?page=1", 401),
         ("GET", "/products/search", 200),

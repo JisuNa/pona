@@ -235,6 +235,8 @@ fn security_web_filter_chain() -> SecurityWebFilterChain {
             &[
                 "/categories",
                 "/categories/{categoryId}/products",
+                "/brands",
+                "/brands/{brandId}/products",
                 "/products/search",
                 "/products/{productId}",
             ],
@@ -266,6 +268,8 @@ pub fn route_locator(member_service_url: &str, product_service_url: &str) -> Rou
                 .path(&[
                     "/categories",
                     "/categories/{categoryId}/products",
+                    "/brands",
+                    "/brands/{brandId}/products",
                     "/products/search",
                     "/products/{productId}",
                 ])
