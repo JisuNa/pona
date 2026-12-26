@@ -5,6 +5,8 @@ import com.pona.product.domain.model.Product
 data class ProductDetailResponse(
     val id: Long,
     val categoryId: Long,
+    val brandId: Long,
+    val brandName: String,
     val name: String,
     val description: String,
     val optionGroups: List<ProductOptionGroupResponse>,
@@ -14,6 +16,8 @@ data class ProductDetailResponse(
         fun from(product: Product): ProductDetailResponse = ProductDetailResponse(
             product.id,
             product.categoryId,
+            product.brandId,
+            product.brandName,
             product.name,
             product.description,
             product.optionGroups.map { ProductOptionGroupResponse.from(it) },
