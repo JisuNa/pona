@@ -64,7 +64,7 @@ const Check = ({ checked }: { checked: boolean }) =>
   )
 
 // Live's show-more on Categories: the first 10 options until expanded.
-// ponytail: live's exact threshold is unknown; seen: 11 options all shown (26-piyonna-holiday), 61 cut to 10 (/search).
+// ponytail: live's exact threshold is unknown; seen: 11 options all shown (26-pona-holiday), 61 cut to 10 (/search).
 const SHOW_MORE_AT = 10
 const showMore = (f: FacetGroup) => f.key === 'category' && f.options.length > 11
 

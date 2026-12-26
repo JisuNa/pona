@@ -5,7 +5,7 @@ export type Product = {
   title: string
   category: string
   image: string
-  alt?: string // live img alt: "piyonna {title} {category path}"; falls back to title
+  alt?: string // live img alt: "pona {title} {category path}"; falls back to title
   aspectRatio: number
   price: number
   memberPrice?: number // set → card renders the member-price block (collection style) instead of the -N% row

@@ -27,8 +27,8 @@ export default function Account({ tab, session }: { tab: Tab; session: Session }
     <div className={`fixed inset-0 flex flex-col overflow-y-auto bg-white text-[14px] leading-[18.9px] tracking-normal text-black ${FONT}`}>
       <div className="mx-auto flex w-full max-w-[1208px] flex-1 flex-col px-[20px]">
         <header className="flex h-[64px] shrink-0 items-center justify-between">
-          <Link href="/" aria-label="PIYONNA" className={`${FOCUS} flex items-center text-black`}>
-            <Logo className="h-[25px] w-[88px]" />
+          <Link href="/" aria-label="PONA" className={`${FOCUS} flex items-center text-black`}>
+            <Logo className="h-[25px] w-auto" />
             <span className="flex size-[20px]">
               <ChevronRightSvg />
             </span>

@@ -1,4 +1,4 @@
-// Mock collection pages (26-piyonna-holiday, members-deal, skin_care, brand-sample) until the API exists.
+// Mock collection pages (26-pona-holiday, members-deal, skin_care, brand-sample) until the API exists.
 import { mockProducts, placeholder } from './mock'
 import type { Product } from './types'
 
@@ -21,7 +21,7 @@ export type CollectionData = {
   products: Product[]
 }
 
-// The category tabs match on the alt text: "piyonna {title} Face Care {tab} ...".
+// The category tabs match on the alt text: "pona {title} Face Care {tab} ...".
 const tabOf: Record<string, string> = { 'Liquid Toner': 'Toner Liquid Toner', 'Cleansing Foam': 'Cleanser Cleansing Foam' }
 const tag = (label: string) => ({ label, color: '#9E4C88', background: '#F9EBF3' })
 
@@ -29,7 +29,7 @@ const tag = (label: string) => ({ label, color: '#9E4C88', background: '#F9EBF3'
 export const cards = (count: number, start: number): Product[] =>
   mockProducts(count, start).map((p, i) => ({
     ...p,
-    alt: `piyonna ${p.title} Face Care ${tabOf[p.category] ?? p.category}`,
+    alt: `pona ${p.title} Face Care ${tabOf[p.category] ?? p.category}`,
     memberLabel: i % 2 ? 'Member Price' : 'Member Deal',
     compareAtPrice: i % 5 === 4 ? undefined : p.compareAtPrice,
     unit: i % 7 === 3 ? undefined : p.unit,
@@ -65,7 +65,7 @@ export const longFacets: FacetGroup[] = [
 
 const holidayProducts = cards(24, 101)
 const holiday: CollectionData = {
-  handle: '26-piyonna-holiday',
+  handle: '26-pona-holiday',
   count: 120,
   sorts: withRecommended,
   spacer: { mobile: 84, desktop: 106 },
@@ -78,7 +78,7 @@ const holiday: CollectionData = {
 }
 
 const collections: Record<string, CollectionData> = {
-  '26-piyonna-holiday': holiday,
+  '26-pona-holiday': holiday,
   'members-deal': {
     handle: 'members-deal',
     count: 120,

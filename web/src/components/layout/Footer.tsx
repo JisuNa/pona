@@ -41,7 +41,7 @@ function FooterMenu({ menu }: { menu: (typeof footerMenus)[number] }) {
   )
 }
 
-// footer-group: piyonna_footer_community (newsletter, menus, social) and piyonna_footer_contact. The group's first
+// footer-group: pona_footer_community (newsletter, menus, social) and pona_footer_contact. The group's first
 // section (content_section) is empty on live and renders nothing.
 export default function Footer() {
   const [email, setEmail] = useState('')

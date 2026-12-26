@@ -25,7 +25,7 @@ function sortProducts(list: Product[], sort: string) {
 }
 
 // Category tabs: the live alt text ends with the category path ("... Face Care Toner Mist").
-const inTab = (p: Product, tab: string) => tab === 'All' || !!p.alt?.slice(`piyonna ${p.title} Face Care `.length).startsWith(tab)
+const inTab = (p: Product, tab: string) => tab === 'All' || !!p.alt?.slice(`pona ${p.title} Face Care `.length).startsWith(tab)
 
 export default function Collection({ handle }: { handle: string }) {
   const data = getCollection(handle)

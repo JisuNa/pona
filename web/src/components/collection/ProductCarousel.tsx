@@ -6,7 +6,7 @@ import type { Product } from '../../data/types'
 import { ChevronLeft, ChevronRight, GRADIENT, GRADIENT_LEFT, GRADIENT_RIGHT, NAV, NAV_HIDDEN, NO_SCROLLBAR } from '../home/icons'
 import useScrollNav from '../home/useScrollNav'
 
-// piyonna_product_carousel section (untitled on the live collection pages).
+// pona_product_carousel section (untitled on the live collection pages).
 export default function ProductCarousel({ products }: { products: Product[] }) {
   const box = useRef<HTMLDivElement>(null)
   const { atStart, atEnd } = useScrollNav(box)
