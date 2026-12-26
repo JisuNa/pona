@@ -6,6 +6,7 @@ import GnbDesktop from './GnbDesktop'
 import HeaderDrawer from './HeaderDrawer'
 import { SearchButton } from './SearchModal'
 import { AccountSvg, Logo } from './shared'
+import type { Category } from '../../data/navigation'
 
 type Props = {
   drawerOpen: boolean
@@ -13,6 +14,7 @@ type Props = {
   cartOpen: boolean
   setCartOpen: (v: boolean) => void
   onSearch: () => void
+  categories: Category[]
 }
 
 // Account icon: the popover trigger shows from 768px, the drawer trigger below it (both link to /account, which sends signed-out visitors to login).
@@ -25,7 +27,7 @@ const AccountLink = ({ className }: { className: string }) => (
 )
 
 // header_section: always-fixed header row + desktop category row.
-export default function Header({ drawerOpen, setDrawerOpen, cartOpen, setCartOpen, onSearch }: Props) {
+export default function Header({ drawerOpen, setDrawerOpen, cartOpen, setCartOpen, onSearch, categories }: Props) {
   return (
     <header className="fixed inset-x-0 top-[var(--announcement-bar-height)] z-8 bg-white text-[rgba(0,0,0,0.81)]">
       <div
@@ -35,7 +37,7 @@ export default function Header({ drawerOpen, setDrawerOpen, cartOpen, setCartOpe
         <div className="relative bg-white">
           <div className="relative grid h-[var(--header-height)] grid-cols-[44px_auto_1fr_auto] items-center px-[6px]">
             <div className="w-11">
-              <HeaderDrawer open={drawerOpen} setOpen={setDrawerOpen} onSearch={onSearch} />
+              <HeaderDrawer open={drawerOpen} setOpen={setDrawerOpen} onSearch={onSearch} categories={categories} />
             </div>
             <Link href="/" className="text-black lg:absolute lg:inset-x-0 lg:mx-auto lg:w-fit" aria-label="PIYONNA">
               <Logo className="h-5 w-[71px] lg:h-9 lg:w-[116px]" />

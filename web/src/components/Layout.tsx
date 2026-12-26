@@ -8,6 +8,7 @@ import Header from './layout/Header'
 import SearchModal from './layout/SearchModal'
 import { useScrollLock } from './layout/shared'
 import { clearBackNav, isBackNav } from './backNav'
+import type { Category } from '../data/navigation'
 import './layout/layout.css'
 
 // useSearchParams needs its own Suspense boundary, so the URL watcher is a separate leaf component.
@@ -30,7 +31,8 @@ function UrlChange({ onChange, onCartModal }: { onChange: () => void; onCartModa
   return null
 }
 
-export default function Layout({ children, announcement }: { children: ReactNode; announcement?: AnnouncementVariant }) {
+// categories: hamburger drawer categories, fetched by the server layout (data/categories.ts).
+export default function Layout({ children, announcement, categories }: { children: ReactNode; announcement?: AnnouncementVariant; categories: Category[] }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -56,7 +58,7 @@ export default function Layout({ children, announcement }: { children: ReactNode
       {/* Header group: announcement bar and header are fixed; the divider stays in flow under them. */}
       <div id="header-group" className="contents">
         <AnnouncementBar variant={announcement} />
-        <Header drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} cartOpen={cartOpen} setCartOpen={setCartOpen} onSearch={() => setSearchOpen(true)} />
+        <Header drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} cartOpen={cartOpen} setCartOpen={setCartOpen} onSearch={() => setSearchOpen(true)} categories={categories} />
         <div className="h-px shrink-0 bg-[rgba(0,0,0,0.06)]"></div>
       </div>
       <main id="MainContent" className="mx-auto flex w-full max-w-[var(--max-desktop-page-width)] flex-1 flex-col px-[var(--page-x-padding)]" role="main">

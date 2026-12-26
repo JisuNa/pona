@@ -14,15 +14,12 @@ export const cartCoupon = { text: 'Up to 10% off', code: 'SAMPLE10' }
 
 export const loginHref = '/customer_authentication/login?return_to=%2F&locale=en&ui_hint=full'
 
-export const drawerAccount: (NavItem & { icon: 'account' | 'truck' | 'membership'; badge?: string })[] = [
-  { title: 'Sign In', href: loginHref, icon: 'account' },
-  { title: 'Orders', href: '/account/orders', icon: 'truck' },
-  { title: 'Membership', href: '/pages/membership-intro', icon: 'membership', badge: 'N' },
-]
-
 export const membership: NavItem = { title: 'Membership', href: '/pages/membership-intro' }
 
-// Drawer sections rendered between 'Account' and 'Categories'; the desktop nav row lists the same links.
+// The hamburger drawer's only link section, shown before 'Categories'.
+export const brandLinks: NavItem[] = [{ title: 'Brands A-Z', href: '/pages/brand' }]
+
+// Desktop nav row links.
 export const drawerSections: { label: string; items: NavItem[] }[] = [
   {
     label: 'Offers',
@@ -34,12 +31,10 @@ export const drawerSections: { label: string; items: NavItem[] }[] = [
     ],
   },
   { label: 'Discover', items: [{ title: 'Only at Piyonna', href: '/collections/exclusive' }] },
-  { label: 'Brands', items: [{ title: 'Brands A-Z', href: '/pages/brand' }] },
+  { label: 'Brands', items: brandLinks },
 ]
 
 export const blog: NavItem = { title: 'Blog', href: '/blogs/article' }
-
-export const drawerMore: NavItem[] = [blog, { title: 'Affiliate Program', href: '/pages/affiliate-program' }]
 
 // The desktop mega menu shows each category's first group.
 export const categories: Category[] = [

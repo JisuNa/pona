@@ -1,11 +1,9 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { categories, drawerAccount, drawerMore, drawerSections, type NavItem } from '../../data/navigation'
-import { AccountSvg, ChevronLeftSvg, ChevronRightSvg, CloseSvg, Icon, Logo, MembershipSvg, NavLink, TruckSvg } from './shared'
+import { brandLinks, type Category, type NavItem } from '../../data/navigation'
+import { ChevronLeftSvg, ChevronRightSvg, CloseSvg, Icon, Logo, NavLink } from './shared'
 import { SearchButton } from './SearchModal'
-
-const accountIcons = { account: <AccountSvg />, truck: <TruckSvg />, membership: <MembershipSvg /> }
 
 // Row with an inset hairline under it (theme's .gnb-menu::after).
 const divided = "relative after:absolute after:-bottom-px after:left-4 after:h-px after:w-[calc(100%-32px)] after:bg-semantic-divider-thin after:content-['']"
@@ -22,22 +20,12 @@ const Chevron = () => (
 const Label = ({ children }: { children: ReactNode }) => <li className="typo-13-medium flex h-7 items-center pl-4 text-semantic-text-tertiary">{children}</li>
 const Spacer = ({ h = 28 }: { h?: number }) => <li className="block" style={{ height: h }}></li>
 
-function DrawerLink({ item, icon, badge }: { item: NavItem; icon?: ReactNode; badge?: string }) {
+function DrawerLink({ item }: { item: NavItem }) {
   return (
     <li className={`mb-px ${divided}`}>
       <NavLink href={item.href} className={row}>
         <div className="flex items-center">
-          {icon && <span className="mr-2.5 flex shrink-0 items-center justify-center text-[#374151]">{icon}</span>}
           <span className="typo-16-semibold text-semantic-text-strong">{item.title}</span>
-          {badge && (
-            <span
-              className="typo-10-bold ml-2 inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-semantic-accent-coral-primary leading-none text-semantic-text-strong-inverse"
-              role="img"
-              aria-label="New"
-            >
-              {badge}
-            </span>
-          )}
         </div>
         <div className="flex items-center">
           <Chevron />
@@ -48,7 +36,8 @@ function DrawerLink({ item, icon, badge }: { item: NavItem; icon?: ReactNode; ba
 }
 
 // Hamburger drawer (header-drawer snippet, "mobile" category slot). Shown at every width.
-export default function HeaderDrawer({ open, setOpen, onSearch }: { open: boolean; setOpen: (v: boolean) => void; onSearch: () => void }) {
+// categories: from GET /categories (data/categories.ts).
+export default function HeaderDrawer({ open, setOpen, onSearch, categories }: { open: boolean; setOpen: (v: boolean) => void; onSearch: () => void; categories: Category[] }) {
   const [panel, setPanel] = useState<string | null>(null)
   const close = () => {
     setOpen(false)
@@ -90,22 +79,10 @@ export default function HeaderDrawer({ open, setOpen, onSearch }: { open: boolea
         <nav className="flex-1 overflow-y-auto">
           <div className="h-3"></div>
           <ul className="m-0 list-none p-0" role="list">
-            <Label>Account</Label>
-            {drawerAccount.map((a) => (
-              <DrawerLink
-                key={a.title}
-                item={a}
-                badge={a.badge}
-                icon={
-                  <Icon size={24} className="text-semantic-icon-strong">
-                    {accountIcons[a.icon]}
-                  </Icon>
-                }
-              />
-            ))}
-            <li className="h-8"></li>
-            {drawerSections.map((s, i) => (
-              <SectionItems key={s.label} label={s.label} items={s.items} spacer={i > 0} />
+            {/* The drawer keeps only Brands and Categories; the desktop nav row still lists every section. */}
+            <Label>Brands</Label>
+            {brandLinks.map((b) => (
+              <DrawerLink key={b.title} item={b} />
             ))}
             <Spacer />
             <Label>Categories</Label>
@@ -151,28 +128,11 @@ export default function HeaderDrawer({ open, setOpen, onSearch }: { open: boolea
                 </div>
               </li>
             ))}
-            <Spacer />
-            <Label>More</Label>
-            {drawerMore.map((m) => (
-              <DrawerLink key={m.title} item={m} />
-            ))}
             <Spacer h={60} />
           </ul>
         </nav>
       </div>
       <div className={`fixed inset-0 z-99 bg-[rgba(0,0,0,0.4)] transition-all duration-300 ease-in-out ${open ? 'visible opacity-100' : 'invisible opacity-0'}`} onClick={close}></div>
-    </>
-  )
-}
-
-function SectionItems({ label, items, spacer }: { label: string; items: NavItem[]; spacer: boolean }) {
-  return (
-    <>
-      {spacer && <Spacer />}
-      <Label>{label}</Label>
-      {items.map((it) => (
-        <DrawerLink key={it.title} item={it} />
-      ))}
     </>
   )
 }
