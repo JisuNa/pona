@@ -24,7 +24,7 @@ npx next typegen && npx tsc --noEmit   # type check only (typegen creates the Pa
 | `src/app/(account)/` | Customer account without the store header/footer (`views/Account.tsx`): `/account` → `/account/orders` (empty state, no order API yet), `/account/profile`. Sign-in state is a placeholder `session` cookie written by Login (`data/session.ts`); signed-out visitors are sent to login |
 | `src/views/` | Page components. Route files stay thin: they read `params`/`searchParams` and pass them as props |
 | `src/components/` | UI by area (`layout/`, `home/`, `collection/`, `product/`, ...). Files with state, effects or handlers start with `'use client'` |
-| `src/data/` | Mock data (to be replaced by the product/member APIs) |
+| `src/data/` | Mock data (to be replaced by the product/member APIs). `categories.ts` is live: the filter sidebar's Categories come from `GET /categories` on the gateway (`API_URL`, default `http://localhost:8000`) |
 
 ## Styling
 

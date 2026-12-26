@@ -6,51 +6,28 @@ import type { FacetGroup } from '../../data/collections'
 import { Icon } from './icons'
 
 export type Selected = Record<string, string[]>
-export type Price = { min: string; max: string }
 
 // Brand facet values drop punctuation and spell & as N (e.g. "A&B Lab" → abnblab).
 const norm = (s: string) => s.toLowerCase().replace(/&/g, 'n').replace(/[^a-z0-9]/g, '')
 // Which facet values a product carries. Live facets come from the store's search API; the mock matches them against card fields.
-// ponytail: cards carry no skin-concern data, so Needs values match every product; add per-product needs when the API exists.
 const matches: Record<FacetGroup['key'], (p: Product, v: string) => boolean> = {
   category: (p, v) => p.category === v,
   brand: (p, v) => norm(p.vendor) === norm(v),
-  offer: (p, v) => p.badge === v,
-  collection: (p, v) => !!p.tag && norm(v).startsWith(norm(p.tag.label)), // 'Best Sellers' facet <-> 'Bestseller' tag
-  needs: () => true,
 }
 
-// Search results have no live facet data: derive the groups and counts from the products.
+// Search results have no live facet data: derive the brands and counts from the products. Category options come from GET /categories (CollectionView); empty groups are dropped there.
 export function buildFacets(products: Product[]): FacetGroup[] {
-  const group = (key: FacetGroup['key'], label: string, values: (p: Product) => (string | undefined)[]): FacetGroup => {
-    // Keyed like `matches` compares, so spelling variants ("A-B" / "AB") make one option.
-    const counts = new Map<string, [string, number]>()
-    for (const p of products)
-      for (const v of values(p)) {
-        if (!v) continue
-        const k = key === 'brand' ? norm(v) : v
-        counts.set(k, [counts.get(k)?.[0] ?? v, (counts.get(k)?.[1] ?? 0) + 1])
-      }
-    return { key, label, options: [...counts.values()] }
+  // Keyed like `matches` compares, so spelling variants ("A-B" / "AB") make one option.
+  const brands = new Map<string, [string, number]>()
+  for (const p of products) {
+    const k = norm(p.vendor)
+    brands.set(k, [brands.get(k)?.[0] ?? p.vendor, (brands.get(k)?.[1] ?? 0) + 1])
   }
-  return [
-    group('category', 'Categories', (p) => [p.category]),
-    group('brand', 'Brands', (p) => [p.vendor]),
-    group('offer', 'Offers', (p) => [p.badge]),
-    group('collection', 'Collections', (p) => [p.tag?.label]),
-  ].filter((g) => g.options.length)
+  return [{ key: 'category', label: 'Categories', options: [] }, { key: 'brand', label: 'Brands', options: [...brands.values()] }]
 }
 
-// Empty or unparsable input is NaN, which no price compares against: the bound is ignored.
-const bound = (s: string) => parseFloat(s.replace(',', '.'))
-
-export const applyFacets = (products: Product[], sel: Selected, price: Price) =>
-  products.filter(
-    (p) =>
-      Object.entries(sel).every(([key, vs]) => !vs.length || vs.some((v) => matches[key as FacetGroup['key']](p, v))) &&
-      !(p.price < bound(price.min)) &&
-      !(p.price > bound(price.max)),
-  )
+export const applyFacets = (products: Product[], sel: Selected) =>
+  products.filter((p) => Object.entries(sel).every(([key, vs]) => !vs.length || vs.some((v) => matches[key as FacetGroup['key']](p, v))))
 
 const Check = ({ checked }: { checked: boolean }) =>
   checked ? (
@@ -68,11 +45,11 @@ const Check = ({ checked }: { checked: boolean }) =>
 const SHOW_MORE_AT = 10
 const showMore = (f: FacetGroup) => f.key === 'category' && f.options.length > 11
 
-type Props = { facets: FacetGroup[]; selected: Selected; onToggle: (key: string, value: string) => void; price: Price; onPrice: (p: Price) => void; priceMax: string; idPrefix: string; drawer?: boolean }
+type Props = { facets: FacetGroup[]; selected: Selected; onToggle: (key: string, value: string) => void; idPrefix: string; drawer?: boolean }
 
-// Facet accordions as rendered live: Categories, Needs, Brands, Offers, Collections, then the Price range inputs.
+// Facet accordions: Categories (no counts: the category API has none), then Brands.
 // Desktop sidebar panels sit flush; drawer panels are inset by 16px.
-export function FacetList({ facets, selected, onToggle, price, onPrice, priceMax, idPrefix, drawer }: Props) {
+export function FacetList({ facets, selected, onToggle, idPrefix, drawer }: Props) {
   const [more, setMore] = useState(false)
   const panel = `group relative after:absolute after:bottom-0 after:h-px after:bg-semantic-divider-thin ${drawer ? 'px-4 after:left-4 after:w-[calc(100%-32px)]' : 'after:left-0 after:w-full'}`
   const summary = (label: string) => (
@@ -100,7 +77,7 @@ export function FacetList({ facets, selected, onToggle, price, onPrice, priceMax
                       <label htmlFor={id} className="relative flex w-full cursor-pointer pr-4 leading-4 peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-black">
                         <Check checked={checked} />
                         <span className="typo-14-regular text-semantic-text-primary overflow-hidden text-ellipsis whitespace-nowrap pl-2 select-none">{value}</span>
-                        <span className="typo-14-regular text-semantic-text-quaternary ml-[6px] select-none">{count}</span>
+                        {count !== undefined && <span className="typo-14-regular text-semantic-text-quaternary ml-[6px] select-none">{count}</span>}
                       </label>
                     </div>
                   </li>
@@ -120,31 +97,6 @@ export function FacetList({ facets, selected, onToggle, price, onPrice, priceMax
           </div>
         </details>
       ))}
-      <details className={panel} open>
-        {summary('Price')}
-        <div className="flex w-full flex-col gap-4 pb-4">
-          <div className="flex items-center px-2">
-            {(['min', 'max'] as const).map((k, i) => (
-              <div key={k} className="contents">
-                {i === 1 && <div className="typo-16-bold text-semantic-text-primary flex flex-none items-center justify-center px-2">-</div>}
-                <div className="relative flex min-w-0 flex-1">
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    aria-label={k === 'min' ? 'From' : 'To'}
-                    className="typo-16-regular text-semantic-text-primary h-11 w-full min-w-0 flex-auto border border-solid border-black bg-transparent px-4 text-right outline-none"
-                    placeholder={k === 'min' ? '0' : priceMax}
-                    value={price[k]}
-                    onChange={(e) => onPrice({ ...price, [k]: e.target.value.replace(/[^\d.,]/g, '') })}
-                  />
-                </div>
-              </div>
-            ))}
-            <span className="typo-16-bold text-semantic-text-strong ml-2 flex flex-none items-center">€</span>
-          </div>
-          <div className={drawer ? 'h-[60px]' : 'h-11'}></div>
-        </div>
-      </details>
     </div>
   )
 }

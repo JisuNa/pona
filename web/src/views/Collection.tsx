@@ -7,7 +7,7 @@ import Landing from '../components/collection/Landing'
 import BrandHeader from '../components/collection/BrandHeader'
 import CategoryHeader from '../components/collection/CategoryHeader'
 import SortingFilter from '../components/collection/SortingFilter'
-import { FacetActions, FacetList, applyFacets, buildFacets, type Price, type Selected } from '../components/collection/Facets'
+import { FacetActions, FacetList, applyFacets, buildFacets, type Selected } from '../components/collection/Facets'
 import { Icon } from '../components/collection/icons'
 import { getCollection, type CollectionData } from '../data/collections'
 import type { Product } from '../data/types'
@@ -27,16 +27,19 @@ function sortProducts(list: Product[], sort: string) {
 // Category tabs: the live alt text ends with the category path ("... Face Care Toner Mist").
 const inTab = (p: Product, tab: string) => tab === 'All' || !!p.alt?.slice(`piyonna ${p.title} Face Care `.length).startsWith(tab)
 
-export default function Collection({ handle }: { handle: string }) {
+export default function Collection({ handle, categories }: { handle: string; categories: string[] }) {
   const data = getCollection(handle)
-  return <CollectionView key={handle} handle={handle} data={data} />
+  return <CollectionView key={handle} handle={handle} data={data} categories={categories} />
 }
 
 // Exported for the search template, which shares the results-list section.
-export function CollectionView({ handle, data }: { handle: string; data: CollectionData }) {
-  const facets = useMemo(() => data.facets ?? buildFacets(data.products), [data])
+// categories: leaf names from GET /categories; they replace the options of the page's Categories group.
+export function CollectionView({ handle, data, categories }: { handle: string; data: CollectionData; categories: string[] }) {
+  const facets = useMemo(
+    () => (data.facets ?? buildFacets(data.products)).map((f) => (f.key === 'category' ? { ...f, options: categories.map((c): [string] => [c]) } : f)).filter((f) => f.options.length),
+    [data, categories],
+  )
   const [selected, setSelected] = useState<Selected>({})
-  const [price, setPrice] = useState<Price>({ min: '', max: '' })
   const [sort, setSort] = useState(data.sorts[0][0])
   const [tab, setTab] = useState('All')
   const [shown, setShown] = useState(PAGE_SIZE)
@@ -44,19 +47,15 @@ export function CollectionView({ handle, data }: { handle: string; data: Collect
   const more = useRef<HTMLSpanElement>(null)
   const list = useRef<HTMLDivElement>(null)
 
-  const active = Object.values(selected).some((v) => v.length) || !!price.min || !!price.max
-  const results = useMemo(() => sortProducts(applyFacets(data.products.filter((p) => inTab(p, tab)), selected, price), sort), [data, tab, selected, price, sort])
+  const active = Object.values(selected).some((v) => v.length)
+  const results = useMemo(() => sortProducts(applyFacets(data.products.filter((p) => inTab(p, tab)), selected), sort), [data, tab, selected, sort])
   const total = active || tab !== 'All' ? results.length : data.count
 
   const toggle = (key: string, value: string) => {
     setSelected((s) => ({ ...s, [key]: s[key]?.includes(value) ? s[key].filter((v) => v !== value) : [...(s[key] ?? []), value] }))
     setShown(PAGE_SIZE)
   }
-  const clear = () => {
-    setSelected({})
-    setPrice({ min: '', max: '' })
-  }
-  const priceMax = Math.max(0, ...data.products.map((p) => p.price)).toFixed(2)
+  const clear = () => setSelected({})
   const changeTab = (t: string) => {
     setTab(t)
     setShown(PAGE_SIZE)
@@ -74,14 +73,14 @@ export function CollectionView({ handle, data }: { handle: string; data: Collect
     return () => io.disconnect()
   }, [shown, results.length])
 
-  const facetProps = { selected, onToggle: toggle, price, onPrice: setPrice, priceMax }
+  const facetProps = { selected, onToggle: toggle }
   const count = (weight: string) => (
     <div className="inline-flex h-11 shrink-0 items-center">
       <strong className="typo-14-semibold mr-1 text-semantic-text-primary">Products</strong>
       <span className={`${weight} text-semantic-text-tertiary`} title="Product count">({total})</span>
     </div>
   )
-  const chips: [string, number][] = [...facets.map((f): [string, number] => [f.label, selected[f.key]?.length ?? 0]), ['Price', price.min || price.max ? 1 : 0]]
+  const chips = facets.map((f): [string, number] => [f.label, selected[f.key]?.length ?? 0])
 
   return (
     <>

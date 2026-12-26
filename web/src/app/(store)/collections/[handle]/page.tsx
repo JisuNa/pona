@@ -1,5 +1,6 @@
 import Collection from '@/views/Collection'
 import { getCollection } from '@/data/collections'
+import { fetchCategoryNames } from '@/data/categories'
 
 // Unknown handles render the holiday collection (getCollection), so they take its title.
 const titles: Record<string, string> = {
@@ -15,5 +16,5 @@ export async function generateMetadata({ params }: PageProps<'/collections/[hand
 
 export default async function Page({ params }: PageProps<'/collections/[handle]'>) {
   const { handle } = await params
-  return <Collection handle={handle} />
+  return <Collection handle={handle} categories={await fetchCategoryNames()} />
 }
