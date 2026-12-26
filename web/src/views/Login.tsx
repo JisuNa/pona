@@ -14,7 +14,7 @@ const BUTTON = `${FOCUS} mt-[4px] flex h-[50px] w-full cursor-pointer items-cent
 const LINK = `${FOCUS} cursor-pointer border-0 bg-transparent p-0 text-[#121212] underline`
 
 // Email sign-in and sign-up, matching the member API (POST /auth/login, POST /members). Shop/Google/Facebook are disabled.
-// Local state only until the API is wired in: nothing is sent, submit goes home.
+// Nothing is sent until the API is wired in: submit stores a placeholder session cookie and goes home.
 // Fixed to the viewport, so the body padding reserved for the store header doesn't apply.
 export default function Login() {
   const router = useRouter()
@@ -66,6 +66,11 @@ export default function Login() {
           className="flex flex-col gap-[10px]"
           onSubmit={(e) => {
             e.preventDefault()
+            // Placeholder session read by data/session.ts; sign-in has no name field, so the email's local part stands in.
+            const form = new FormData(e.currentTarget)
+            const email = String(form.get('email'))
+            const name = String(form.get('name') ?? email.split('@')[0])
+            document.cookie = `session=${encodeURIComponent(JSON.stringify({ name, email }))}; path=/; samesite=lax`
             router.push('/')
           }}
         >

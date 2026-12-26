@@ -1,6 +1,6 @@
 # Pona web
 
-Storefront UI modelled on the piyonna.com design, kept to the screens the backend APIs cover (products, member auth). Data is still mock until the API is wired in. Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4.
+Storefront UI modelled on the piyonna.com design, kept to the screens the backend APIs cover (products, member auth) plus the customer account pages. Data is still mock until the API is wired in. Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4.
 
 ## Run
 
@@ -21,6 +21,7 @@ npx next typegen && npx tsc --noEmit   # type check only (typegen creates the Pa
 | `src/app/not-found.tsx` | Any URL without a route: renders `Layout` (empty announcement bar) + the 404 view itself, server-rendered with status 404 |
 | `src/app/(store)/` | Routes rendered inside the store header/footer (`(store)/layout.tsx` → `components/Layout.tsx`): `/` (main banner only; temporary data in `data/banners.ts` until a banner API exists), `/collections/[handle]`, `/products/[handle]`, `/search?q=` and `not-found.tsx` (pages that call `notFound()`). Header/footer links to pages that are not built yet (blogs, policies, about, ...) lead to the 404 page |
 | `src/app/(auth)/` | Sign-in routes without header/footer: `/account/login`, `/customer_authentication/login` |
+| `src/app/(account)/` | Customer account without the store header/footer (`views/Account.tsx`): `/account` → `/account/orders` (empty state, no order API yet), `/account/profile`. Sign-in state is a placeholder `session` cookie written by Login (`data/session.ts`); signed-out visitors are sent to login |
 | `src/views/` | Page components. Route files stay thin: they read `params`/`searchParams` and pass them as props |
 | `src/components/` | UI by area (`layout/`, `home/`, `collection/`, `product/`, ...). Files with state, effects or handlers start with `'use client'` |
 | `src/data/` | Mock data (to be replaced by the product/member APIs) |

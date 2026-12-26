@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { loginHref } from '../../data/navigation'
 import CartDrawer from './CartDrawer'
 import GnbDesktop from './GnbDesktop'
 import HeaderDrawer from './HeaderDrawer'
@@ -16,9 +15,9 @@ type Props = {
   onSearch: () => void
 }
 
-// Account icon: the popover trigger shows from 768px, the drawer trigger below it (both just link to login here).
+// Account icon: the popover trigger shows from 768px, the drawer trigger below it (both link to /account, which sends signed-out visitors to login).
 const AccountLink = ({ className }: { className: string }) => (
-  <Link href={loginHref} className={`size-10 text-[rgba(0,0,0,0.81)] ${className}`} aria-label="Account">
+  <Link href="/account" className={`size-10 text-[rgba(0,0,0,0.81)] ${className}`} aria-label="Account">
     <span className="flex size-10 items-center justify-center">
       <AccountSvg />
     </span>
