@@ -64,7 +64,7 @@ export function BrandWall() {
   )
   return (
     <section className="h-[112px] -mx-[16px] mb-[12px] border-y-[8px] border-solid border-semantic-divider">
-      <Link href="/pages/brand" className="h-full w-full pl-4 flex items-center justify-between gap-[28px] no-underline">
+      <Link href="/brands" className="h-full w-full pl-4 flex items-center justify-between gap-[28px] no-underline">
         <div className="flex-none flex flex-col gap-[4px]">
           <span className="flex items-center gap-[2px] text-semantic-text-strong">
             <span className="typo-20-semibold">Shop by brands</span>

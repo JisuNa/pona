@@ -1,15 +1,17 @@
 import Link from 'next/link'
-import type { Product } from '../data/types'
-import { euro } from '../data/format'
+import type { CardProduct } from '../data/types'
+import { euro, won } from '../data/format'
 
 // Mirrors the live product-card-v2 snippet, styled with utilities only.
 // infoClass: live uses 'pl-[14px] pr-[10px]' (collection grid) and 'pl-0 pr-[24px]' (carousels: the theme forces that padding inside them).
-export default function ProductCard({ product: p, infoClass = 'px-0 md:pl-[14px] md:pr-[10px]' }: { product: Product; infoClass?: string }) {
+export default function ProductCard({ product: p, infoClass = 'px-0 md:pl-[14px] md:pr-[10px]' }: { product: CardProduct; infoClass?: string }) {
   const discount = p.discountPercent ?? (p.compareAtPrice && p.compareAtPrice > p.price ? Math.max(1, Math.round((1 - p.price / p.compareAtPrice) * 100)) : 0)
+  const money = p.currency === 'KRW' ? won : euro
   const muted = p.soldOut ? 'text-palette-gray-400' : ''
   return (
     <div className="block w-full" data-product-id={p.id}>
-      <Link href={`/products/${p.handle}`} className="relative block no-underline" draggable={false}>
+      {/* prefetch off: prefetching runs the product page's generateMetadata, one API call per visible card. */}
+      <Link href={`/products/${p.handle}`} prefetch={false} className="relative block no-underline" draggable={false}>
         <div className="relative block">
           <div className="absolute top-0 left-0 w-full h-full pointer-events-none bg-[rgba(0,0,0,0.02)]"></div>
           <div className="block overflow-hidden">
@@ -26,8 +28,12 @@ export default function ProductCard({ product: p, infoClass = 'px-0 md:pl-[14px]
         </div>
         <div className="h-[16px]"></div>
         <div className={infoClass}>
-          <div className={`typo-14-semibold leading-[21px]! ${muted || 'text-semantic-text-strong'}`}>{p.vendor}</div>
-          <div className="h-[3px]"></div>
+          {p.vendor && (
+            <>
+              <div className={`typo-14-semibold leading-[21px]! ${muted || 'text-semantic-text-strong'}`}>{p.vendor}</div>
+              <div className="h-[3px]"></div>
+            </>
+          )}
           <span className={`typo-14-regular line-clamp-2 ${muted || 'text-semantic-text-primary'}`}>{p.title}</span>
           <div className="h-[3px]"></div>
           <p className="m-0 empty:hidden h-[21px] text-semantic-text-tertiary typo-14-regular">{p.category}</p>
@@ -36,11 +42,11 @@ export default function ProductCard({ product: p, infoClass = 'px-0 md:pl-[14px]
             {p.memberPrice !== undefined ? (
               <div className="flex flex-col">
                 <div className="flex flex-wrap items-baseline gap-x-[6px]">
-                  <span className="typo-18-bold text-semantic-text-strong">{euro(p.price)}</span>
-                  {p.compareAtPrice && <span className="typo-12-regular text-semantic-text-tertiary line-through">{euro(p.compareAtPrice)}</span>}
+                  <span className="typo-18-bold text-semantic-text-strong">{money(p.price)}</span>
+                  {p.compareAtPrice && <span className="typo-12-regular text-semantic-text-tertiary line-through">{money(p.compareAtPrice)}</span>}
                 </div>
                 <div className={`flex flex-wrap items-baseline gap-x-[6px] ${p.memberLabel === 'Member Deal' ? 'text-[#F65AC6]' : 'text-semantic-accent-coral-primary'}`}>
-                  <span className="typo-18-bold">{euro(p.memberPrice)}</span>
+                  <span className="typo-18-bold">{money(p.memberPrice)}</span>
                   <span className="typo-12-medium">{p.memberLabel ?? 'Member Price'}</span>
                 </div>
               </div>
@@ -48,12 +54,12 @@ export default function ProductCard({ product: p, infoClass = 'px-0 md:pl-[14px]
               <>
                 <div className="flex gap-[6px] mb-[2px]">
                   <span className="typo-12-semibold text-semantic-accent-coral-primary">-{discount}%</span>
-                  <span className="typo-12-regular text-semantic-text-tertiary line-through">{euro(p.compareAtPrice!)}</span>
+                  <span className="typo-12-regular text-semantic-text-tertiary line-through">{money(p.compareAtPrice!)}</span>
                 </div>
-                <div className="typo-18-bold text-semantic-accent-coral-primary">{euro(p.price)}</div>
+                <div className="typo-18-bold text-semantic-accent-coral-primary">{money(p.price)}</div>
               </>
             ) : (
-              <div className="typo-18-bold text-semantic-text-strong h-[25px]">{euro(p.price)}</div>
+              <div className="typo-18-bold text-semantic-text-strong h-[25px]">{money(p.price)}</div>
             )}
           </div>
           {p.unit && (

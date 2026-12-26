@@ -17,7 +17,7 @@ export const loginHref = '/customer_authentication/login?return_to=%2F&locale=en
 export const membership: NavItem = { title: 'Membership', href: '/pages/membership-intro' }
 
 // The hamburger drawer's only link section, shown before 'Categories'.
-export const brandLinks: NavItem[] = [{ title: 'Brands A-Z', href: '/pages/brand' }]
+export const brandLinks: NavItem[] = [{ title: 'Brands A-Z', href: '/brands' }]
 
 // Desktop nav row links.
 export const drawerSections: { label: string; items: NavItem[] }[] = [
