@@ -17,7 +17,11 @@ class ProductExceptionHandler {
     fun handle(e: BaseException): ResponseEntity<ErrorResponse> {
         val status = when (e.errorCode) {
             ErrorCode.INVALID_INPUT -> HttpStatus.BAD_REQUEST
-            ErrorCode.CATEGORY_NOT_FOUND, ErrorCode.PRODUCT_NOT_FOUND, ErrorCode.SKU_NOT_FOUND -> HttpStatus.NOT_FOUND
+            ErrorCode.CATEGORY_NOT_FOUND,
+            ErrorCode.BRAND_NOT_FOUND,
+            ErrorCode.PRODUCT_NOT_FOUND,
+            ErrorCode.SKU_NOT_FOUND,
+            -> HttpStatus.NOT_FOUND
             ErrorCode.INVALID_CATEGORY_PARENT,
             ErrorCode.DUPLICATE_CATEGORY_NAME,
             ErrorCode.CATEGORY_IN_USE,

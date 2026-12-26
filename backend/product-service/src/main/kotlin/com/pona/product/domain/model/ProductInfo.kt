@@ -5,6 +5,7 @@ import com.pona.product.domain.exception.requireLength
 
 class ProductInfo(
     val categoryId: Long,
+    val brandId: Long,
     name: String,
     val description: String,
 ) {

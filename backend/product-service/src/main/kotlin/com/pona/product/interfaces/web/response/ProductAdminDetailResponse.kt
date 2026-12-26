@@ -7,6 +7,7 @@ import com.pona.product.domain.model.ProductStatus
 data class ProductAdminDetailResponse(
     val id: Long,
     val categoryId: Long,
+    val brandId: Long,
     val name: String,
     val description: String,
     val status: ProductStatus,
@@ -26,6 +27,7 @@ data class ProductAdminDetailResponse(
         fun from(product: Product): ProductAdminDetailResponse = ProductAdminDetailResponse(
             product.id,
             product.categoryId,
+            product.brandId,
             product.name,
             product.description,
             product.status,

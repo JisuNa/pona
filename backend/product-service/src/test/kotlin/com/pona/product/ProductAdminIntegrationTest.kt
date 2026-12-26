@@ -37,6 +37,8 @@ class ProductAdminIntegrationTest(
             "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
         ).forEach { jdbc.update("DELETE FROM $it") }
         jdbc.update("DELETE FROM categories ORDER BY id DESC")
+        jdbc.update("DELETE FROM brands")
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명'), (2, '다른 브랜드', '설명')")
         jdbc.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
@@ -53,6 +55,7 @@ class ProductAdminIntegrationTest(
             jsonPath("$.code") { value("200.1") }
             jsonPath("$.data.id") { value(id) }
             jsonPath("$.data.categoryId") { value(100) }
+            jsonPath("$.data.brandId") { value(1) }
             jsonPath("$.data.name") { value("커버 쿠션") }
             jsonPath("$.data.description") { value("설명") }
             jsonPath("$.data.status") { value("HIDDEN") }
@@ -91,6 +94,7 @@ class ProductAdminIntegrationTest(
         val sixGroups = (1..6).joinToString(prefix = "[", postfix = "]") { """{"name": "종류$it", "values": [{"name": "값"}]}""" }
         val replacements = listOf(
             "\"categoryId\": 100," to "",
+            "\"brandId\": 1," to "",
             "\"커버 쿠션\"" to "\" \"",
             "\"커버 쿠션\"" to "\"${"가".repeat(256)}\"",
             "\"설명\"" to "null",
@@ -155,7 +159,7 @@ class ProductAdminIntegrationTest(
             jsonPath("$.data.optionGroups[0].values[*].name") { value(contains("50ml", "10ml")) }
             jsonPath("$.data.skus[*].skuCode") { value(contains("CUSHION-A", "CUSHION-B")) }
         }
-        send(HttpMethod.PATCH, "/admin/products/$id", """{"categoryId": 100, "name": " 새 이름 ", "description": ""}""")
+        send(HttpMethod.PATCH, "/admin/products/$id", """{"categoryId": 100, "brandId": 1, "name": " 새 이름 ", "description": ""}""")
             .andExpect { status { isOk() } }
         detail(id).andExpect { jsonPath("$.data.name") { value("새 이름") } }
         val (size, color) = optionGroups(id)
@@ -174,6 +178,14 @@ class ProductAdminIntegrationTest(
             create(PRODUCT.replace("\"categoryId\": 100", "\"categoryId\": $categoryId")).expectError(error.first, error.second)
             update(id, categoryId).expectError(error.first, error.second)
         }
+    }
+
+    @Test
+    fun `없는 브랜드로 상품을 등록하거나 옮길 수 없다`() {
+        val id = create().id()
+        create(PRODUCT.replace("\"brandId\": 1", "\"brandId\": 999")).expectError(404, "BRAND_NOT_FOUND")
+        update(id, 100, 999).expectError(404, "BRAND_NOT_FOUND")
+        assertEquals(1, count("products"))
     }
 
     @Test
@@ -212,6 +224,7 @@ class ProductAdminIntegrationTest(
         }
         detail(id).andExpect {
             jsonPath("$.data.categoryId") { value(20) }
+            jsonPath("$.data.brandId") { value(2) }
             jsonPath("$.data.name") { value("새 이름") }
             jsonPath("$.data.description") { value("") }
             jsonPath("$.data.status") { value("ON_SALE") }
@@ -227,7 +240,7 @@ class ProductAdminIntegrationTest(
     @Test
     fun `기본 정보와 판매 상태 입력값이 올바르지 않으면 400이다`() {
         val id = create().id()
-        listOf("{}", """{"categoryId": 100, "name": "이름"}""", """{"categoryId": 100, "name": "", "description": ""}""").forEach {
+        listOf("{}", """{"categoryId": 100, "brandId": 1, "name": "이름"}""", """{"categoryId": 100, "brandId": 1, "name": "", "description": ""}""").forEach {
             send(HttpMethod.PATCH, "/admin/products/$id", it).expectInvalid()
         }
         listOf("{}", """{"status": null}""", """{"status": ""}""", """{"status": "STOPPED"}""", """{"status": 0}""").forEach {
@@ -500,7 +513,7 @@ class ProductAdminIntegrationTest(
     ).id()
 
     private fun product(optionGroups: String, skus: String, categoryId: Long = 100, status: String = "HIDDEN") =
-        """{"categoryId": $categoryId, "name": "기본 상품", "description": "", "status": "$status", "optionGroups": $optionGroups, "skus": $skus}"""
+        """{"categoryId": $categoryId, "brandId": 1, "name": "기본 상품", "description": "", "status": "$status", "optionGroups": $optionGroups, "skus": $skus}"""
 
     private fun detail(id: Long) = send(HttpMethod.GET, "/admin/products/$id")
 
@@ -508,8 +521,10 @@ class ProductAdminIntegrationTest(
         params.forEach { (name, value) -> param(name, value) }
     }
 
-    private fun update(id: Long, categoryId: Int) = send(
-        HttpMethod.PATCH, "/admin/products/$id", """{"categoryId": $categoryId, "name": "새 이름", "description": ""}""",
+    private fun update(id: Long, categoryId: Int, brandId: Int = 2) = send(
+        HttpMethod.PATCH,
+        "/admin/products/$id",
+        """{"categoryId": $categoryId, "brandId": $brandId, "name": "새 이름", "description": ""}""",
     )
 
     private fun updateOptions(id: Long, optionGroups: String) =
@@ -548,7 +563,7 @@ class ProductAdminIntegrationTest(
 
     companion object {
         private val PRODUCT = """
-            {"categoryId": 100, "name": "커버 쿠션", "description": "설명", "status": "HIDDEN",
+            {"categoryId": 100, "brandId": 1, "name": "커버 쿠션", "description": "설명", "status": "HIDDEN",
              "optionGroups": [
                 {"name": "용량", "values": [{"name": "50ml"}, {"name": "10ml"}]},
                 {"name": "색상", "values": [

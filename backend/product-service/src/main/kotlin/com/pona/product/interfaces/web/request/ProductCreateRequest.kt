@@ -10,6 +10,7 @@ import com.pona.product.domain.model.ProductStatus
 
 data class ProductCreateRequest(
     val categoryId: Long,
+    val brandId: Long,
     val name: String,
     val description: String,
     val status: ProductStatus,
@@ -17,7 +18,7 @@ data class ProductCreateRequest(
     val skus: List<Sku>,
 ) {
     fun toDomain(): NewProduct = NewProduct(
-        ProductInfo(categoryId, name, description),
+        ProductInfo(categoryId, brandId, name, description),
         status,
         optionGroups.map { group ->
             ProductOptionGroupInput(

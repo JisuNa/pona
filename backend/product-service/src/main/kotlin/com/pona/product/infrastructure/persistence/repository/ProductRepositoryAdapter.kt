@@ -116,6 +116,7 @@ class ProductRepositoryAdapter(
         }
         val entity = ProductEntity(
             product.info.categoryId,
+            product.info.brandId,
             product.info.name,
             product.info.description,
             product.status,
@@ -135,6 +136,7 @@ class ProductRepositoryAdapter(
     override fun updateInfo(id: Long, info: ProductInfo): Boolean = translateConstraintViolation {
         queryFactory.update(productEntity)
             .set(productEntity.categoryId, info.categoryId)
+            .set(productEntity.brandId, info.brandId)
             .set(productEntity.name, info.name)
             .set(productEntity.description, info.description)
             .where(productEntity.id.eq(id))

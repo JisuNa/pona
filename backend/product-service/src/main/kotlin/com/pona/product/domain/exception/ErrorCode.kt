@@ -5,6 +5,7 @@ enum class ErrorCode(
 ) {
     INVALID_INPUT("입력값이 올바르지 않습니다"),
     CATEGORY_NOT_FOUND("카테고리를 찾을 수 없습니다"),
+    BRAND_NOT_FOUND("브랜드를 찾을 수 없습니다"),
     PRODUCT_NOT_FOUND("상품을 찾을 수 없습니다"),
     SKU_NOT_FOUND("SKU를 찾을 수 없습니다"),
     INVALID_CATEGORY_PARENT("상위 카테고리로 지정할 수 없습니다"),

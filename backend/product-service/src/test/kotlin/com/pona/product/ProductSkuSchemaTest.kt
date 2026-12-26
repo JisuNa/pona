@@ -21,10 +21,11 @@ class ProductSkuSchemaTest {
     fun setUp() {
         Flyway.configure().dataSource(dataSource).load().migrate()
         listOf(
-            "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products", "categories",
+            "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products", "categories", "brands",
         ).forEach { jdbc.update("DELETE FROM $it") }
         jdbc.update("INSERT INTO categories (id, name, sort_order) VALUES (10, '메이크업', 0)")
-        jdbc.update("INSERT INTO products (id, category_id, name, description, status) VALUES (1, 10, '틴트', '설명', 'ON_SALE')")
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
+        jdbc.update("INSERT INTO products (id, category_id, brand_id, name, description, status) VALUES (1, 10, 1, '틴트', '설명', 'ON_SALE')")
         jdbc.update("INSERT INTO product_option_groups (id, product_id, name) VALUES (1, 1, '색상'), (2, 1, '사이즈')")
         jdbc.update(
             """

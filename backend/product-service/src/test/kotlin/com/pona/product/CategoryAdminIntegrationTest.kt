@@ -31,6 +31,8 @@ class CategoryAdminIntegrationTest(
             "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
         ).forEach { jdbc.update("DELETE FROM $it") }
         jdbc.update("DELETE FROM categories ORDER BY id DESC")
+        jdbc.update("DELETE FROM brands")
+        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
         jdbc.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
@@ -190,7 +192,7 @@ class CategoryAdminIntegrationTest(
     ).values.toList()
 
     private fun insertProduct(categoryId: Long) = jdbc.update(
-        "INSERT INTO products (category_id, name, description, status) VALUES (?, '상품', '설명', 'ON_SALE')", categoryId,
+        "INSERT INTO products (category_id, brand_id, name, description, status) VALUES (?, 1, '상품', '설명', 'ON_SALE')", categoryId,
     )
 
     companion object {

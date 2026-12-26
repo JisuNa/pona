@@ -16,6 +16,7 @@ import jakarta.persistence.Table
 @Table(name = "products")
 class ProductEntity(
     val categoryId: Long,
+    val brandId: Long,
     val name: String,
     val description: String,
     val status: ProductStatus,
@@ -36,6 +37,7 @@ class ProductEntity(
     fun toDomain(): Product = Product(
         checkNotNull(id),
         categoryId,
+        brandId,
         name,
         description,
         status,
