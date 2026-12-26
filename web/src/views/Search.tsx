@@ -16,7 +16,7 @@ const sorts: [string, string][] = [
   ['price-descending', 'Price: High to Low'],
 ]
 
-export default function Search({ q, categories }: { q: string; categories: string[] }) {
+export default function Search({ q }: { q: string }) {
   const term = q.trim()
   const { products, count, facets } = search(q)
   return (
@@ -25,7 +25,6 @@ export default function Search({ q, categories }: { q: string; categories: strin
       {products.length > 0 ? (
         <CollectionView
           key={q}
-          categories={categories}
           handle={term ? 'search' : 'all'} // 'search' pads the desktop toolbar by 16px, which live does only with a query
           data={{
             handle: 'search',

@@ -7,7 +7,7 @@ export type LandingSection =
   | { type: 'summary'; tag: string; title: string; text: string }
   | { type: 'image'; pc: string; mo: string }
   | { type: 'carousel'; products: Product[] }
-export type FacetGroup = { key: 'category' | 'brand'; label: string; options: [string, number?][] } // count omitted -> none shown
+export type FacetGroup = { key: 'category' | 'needs' | 'brand' | 'offer' | 'collection'; label: string; options: [string, number][] }
 export type CollectionData = {
   handle: string
   count: number // total products reported by the store; the mock list holds only the first page
@@ -46,12 +46,22 @@ const sorts: [string, string][] = [
 ]
 const withRecommended: [string, string][] = [['manual', 'Recommended'], ...sorts]
 
+const categories: [string, number][] = [['Cleansing Foam', 16], ['Liquid Toner', 16], ['Serum', 16], ['Cream', 16], ['Sheet Mask', 15], ['Sun Lotion', 15]]
 // More than 5 brands: the list scrolls.
 const facets: FacetGroup[] = [
+  { key: 'needs', label: 'Needs', options: [['Anti-Blemish', 20], ['Anti-Aging', 25], ['Hydration', 40], ['Anti-Dark Spots', 15], ['Anti-Redness', 35]] },
   { key: 'brand', label: 'Brands', options: [['Brand A', 24], ['Brand B', 24], ['Brand C', 23], ['Brand D', 23], ['Brand E', 6], ['Brand F', 5], ['Brand G', 4], ['Brand H', 3]] },
+  { key: 'offer', label: 'Offers', options: [['Flash Sale', 16]] },
+  { key: 'collection', label: 'Collections', options: [['Trending', 32], ['Best Sellers', 31]] },
 ]
-// Category options come from GET /categories (CollectionView fills them in); the mock keeps only the group.
-export const withCategories: FacetGroup[] = [{ key: 'category', label: 'Categories', options: [] }, ...facets]
+// More than 11 categories: the group is cut behind "Show more".
+export const longFacets: FacetGroup[] = [
+  {
+    key: 'category', label: 'Categories',
+    options: [...categories, ['Cleansing Oil', 6], ['Cleansing Balm', 5], ['Toner Pad', 5], ['Mist', 4], ['Lotion', 4], ['Eye Care', 3], ['Face Oil', 2], ['Exfoliator', 1]],
+  },
+  ...facets,
+]
 
 const holidayProducts = cards(24, 101)
 const holiday: CollectionData = {
@@ -63,7 +73,7 @@ const holiday: CollectionData = {
     { type: 'promotion', pc: placeholder('Promotion', '#c97b93', 1920, 440), mo: placeholder('Promotion', '#c97b93', 780, 880), title: ['Sample Sale'], subtitle: 'Sample promotion subtitle' },
     { type: 'carousel', products: holidayProducts },
   ],
-  facets: withCategories,
+  facets: [{ key: 'category', label: 'Categories', options: categories }, ...facets],
   products: holidayProducts,
 }
 
@@ -80,7 +90,7 @@ const collections: Record<string, CollectionData> = {
       { type: 'summary', tag: 'Members', title: 'Sample summary title', text: 'A short sample sentence about the member deals.' },
       { type: 'image', pc: placeholder('Image', '#a47bc9', 1920, 600), mo: placeholder('Image', '#a47bc9', 780, 780) },
     ],
-    facets: withCategories,
+    facets: longFacets,
     products: cards(24, 131),
   },
   skin_care: {
@@ -109,8 +119,11 @@ const collections: Record<string, CollectionData> = {
       banner: placeholder('Brand banner', '#7bc9a4', 1025, 547),
     },
     facets: [
-      { key: 'category', label: 'Categories', options: [] },
+      { key: 'category', label: 'Categories', options: [['Serum', 1], ['Cream', 1], ['Liquid Toner', 1]] },
+      { key: 'needs', label: 'Needs', options: [['Anti-Aging', 2], ['Hydration', 2]] },
       { key: 'brand', label: 'Brands', options: [['Sample Brand', 3]] },
+      { key: 'offer', label: 'Offers', options: [['Flash Sale', 1]] },
+      { key: 'collection', label: 'Collections', options: [['Trending', 1], ['Best Sellers', 1]] },
     ],
     products: cards(3, 204).map((p) => ({ ...p, vendor: 'Sample Brand' })), // 204 = Serum, Cream, Liquid Toner
   },
