@@ -50,7 +50,7 @@ export default function Header({ drawerOpen, setDrawerOpen, cartOpen, setCartOpe
             </div>
           </div>
         </div>
-        <GnbDesktop />
+        <GnbDesktop categories={categories} />
       </div>
     </header>
   )

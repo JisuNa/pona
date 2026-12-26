@@ -31,7 +31,7 @@ function UrlChange({ onChange, onCartModal }: { onChange: () => void; onCartModa
   return null
 }
 
-// categories: hamburger drawer categories, fetched by the server layout (data/categories.ts).
+// categories: categories of the hamburger drawer and the desktop nav, fetched by the server layout (data/categories.ts).
 export default function Layout({ children, announcement, categories }: { children: ReactNode; announcement?: AnnouncementVariant; categories: Category[] }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)

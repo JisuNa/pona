@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { blog, categories, drawerSections, membership, type NavItem } from '../../data/navigation'
+import { blog, drawerSections, membership, type Category, type NavItem } from '../../data/navigation'
 import { ChevronLeftSvg, ChevronRightSvg, Icon, NavLink } from './shared'
 
 // Hover: bold + underline; the hidden bold ::before copy (data-text) reserves the bold width so the row never shifts.
@@ -12,7 +12,7 @@ const itemClass = 'relative flex h-full items-center'
 const plainItems: NavItem[] = drawerSections.flatMap((s) => s.items)
 
 // Desktop (>=1024px) category row: gnb-menus-desktop-component with hover submenus and scroll arrows.
-export default function GnbDesktop() {
+export default function GnbDesktop({ categories }: { categories: Category[] }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const hideTimer = useRef(0)
   const [menu, setMenu] = useState<{ handle: string; top: number; left: number; shown: boolean } | null>(null)

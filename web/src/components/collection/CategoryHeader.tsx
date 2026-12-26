@@ -4,9 +4,17 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Icon } from './icons'
 
-type Props = { title: string; menu: [string, string][]; tabs: string[]; active: string; onTab: (tab: string) => void }
+type Props = { title: string; menu: [string, string][]; tabs: (string | [string, string])[]; active: string; onTab?: (tab: string) => void }
 
-// category-tab-header section: title dropdown (popover from 1024px, bottom sheet below) + category tabs. Sticky from 1025px.
+// A linked tab opens a new page, so the strip has to scroll to the active one itself.
+const centerTab = (tab: HTMLElement | null) => {
+  const strip = tab?.parentElement
+  if (strip) strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2
+}
+const tabClass = (active: boolean) =>
+  `relative inline-flex shrink-0 cursor-pointer items-center px-1 py-2 text-[14px] leading-none text-[rgba(0,0,0,0.81)] transition-opacity duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black ${active ? 'font-bold after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-full after:bg-semantic-border-strong' : 'font-medium opacity-40 hover:opacity-70'}`
+
+// category-tab-header section: title dropdown (popover from 1024px, bottom sheet below) + category tabs: a plain label calls onTab, a [label, href] pair is a link. Sticky from 1025px.
 export default function CategoryHeader({ title, menu, tabs, active, onTab }: Props) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -66,17 +74,17 @@ export default function CategoryHeader({ title, menu, tabs, active, onTab }: Pro
           </div>
         </div>
         <div className="-mx-4 flex gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
-          {tabs.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={t === active}
-              onClick={() => onTab(t)}
-              className={`relative inline-flex shrink-0 cursor-pointer items-center px-1 py-2 text-[14px] leading-none text-[rgba(0,0,0,0.81)] transition-opacity duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black ${t === active ? 'font-bold after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-full after:bg-semantic-border-strong' : 'font-medium opacity-40 hover:opacity-70'}`}
-            >
-              {t}
-            </button>
-          ))}
+          {tabs.map((t) =>
+            typeof t === 'string' ? (
+              <button key={t} type="button" aria-pressed={t === active} onClick={() => onTab?.(t)} className={tabClass(t === active)}>
+                {t}
+              </button>
+            ) : (
+              <Link key={t[1]} href={t[1]} ref={t[0] === active ? centerTab : undefined} aria-current={t[0] === active ? 'page' : undefined} className={`no-underline ${tabClass(t[0] === active)}`}>
+                {t[0]}
+              </Link>
+            ),
+          )}
         </div>
       </div>
     </div>

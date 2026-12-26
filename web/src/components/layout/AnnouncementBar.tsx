@@ -6,11 +6,11 @@ import { announcement, cartCoupon, categories } from '../../data/navigation'
 
 export type AnnouncementVariant = 'marquee' | 'coupon' | 'none'
 
-// Live picks the bar per template: the coupon bar on category collections, products and search; no bar on the
+// Live picks the bar per template: the coupon bar on category pages and collections, products and search; no bar on the
 // help/info pages, policies and 404; the shipping marquee everywhere else (home, sale/brand collections, brand, blogs).
 function variantFor(path: string): AnnouncementVariant {
-  if (path.startsWith('/products/') || path.startsWith('/search') || categories.some((c) => path === `/collections/${c.handle}`)) return 'coupon'
-  if (path.startsWith('/policies/') || (path.startsWith('/pages/') && path !== '/pages/brand')) return 'none'
+  if (path.startsWith('/products/') || path.startsWith('/categories/') || path.startsWith('/search') || categories.some((c) => path === `/collections/${c.handle}`)) return 'coupon'
+  if (path.startsWith('/policies/') || path.startsWith('/pages/')) return 'none'
   return 'marquee'
 }
 
