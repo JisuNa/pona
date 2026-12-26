@@ -62,7 +62,7 @@ export default function Account({ tab, session }: { tab: Tab; session: Session }
             {tab === 'orders' ? <Orders name={session.name} /> : <Profile session={session} />}
           </main>
         </div>
-        <footer className="flex shrink-0 items-center gap-[14px] py-[20px] text-[12px] leading-[16.2px] text-[#121212]">
+        <footer className="flex shrink-0 items-center py-[20px] text-[12px] leading-[16.2px] text-[#121212]">
           <Link href="/policies" className={`${FOCUS} text-[#121212] underline`}>
             Terms and policies
           </Link>
@@ -135,7 +135,7 @@ function Profile({ session }: { session: Session }) {
             aria-checked="false"
             aria-label="Email marketing"
             disabled
-            className="flex h-[24px] w-[40px] items-center rounded-[36px] border border-solid border-[#dedede] bg-white px-[6px] disabled:opacity-40"
+            className="flex h-[24px] w-[40px] items-center rounded-[36px] border border-solid border-[#dedede] bg-white px-[6px] disabled:cursor-default disabled:opacity-40"
           >
             <span className="size-[10px] rounded-full bg-[#5e5e5e]" />
           </button>
@@ -143,7 +143,7 @@ function Profile({ session }: { session: Session }) {
       </section>
       <div className="mt-[8px] flex items-center gap-[19px]">
         <SignOut className={`${OUTLINE} h-[39px] px-[16px]`}>Sign out</SignOut>
-        <button type="button" disabled className="border-0 bg-transparent p-0 text-[14px] leading-[18.9px] text-[#121212] disabled:opacity-40">
+        <button type="button" disabled className="border-0 bg-transparent p-0 text-[14px] leading-[18.9px] text-[#121212] disabled:cursor-default disabled:opacity-40">
           Sign out of all devices
         </button>
       </div>
