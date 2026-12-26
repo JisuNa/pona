@@ -28,12 +28,8 @@ export default function ProductCard({ product: p, infoClass = 'px-0 md:pl-[14px]
         </div>
         <div className="h-[16px]"></div>
         <div className={infoClass}>
-          {p.vendor && (
-            <>
-              <div className={`typo-14-semibold leading-[21px]! ${muted || 'text-semantic-text-strong'}`}>{p.vendor}</div>
-              <div className="h-[3px]"></div>
-            </>
-          )}
+          <div className={`typo-14-semibold leading-[21px]! ${muted || 'text-semantic-text-strong'}`}>{p.vendor}</div>
+          <div className="h-[3px]"></div>
           <span className={`typo-14-regular line-clamp-2 ${muted || 'text-semantic-text-primary'}`}>{p.title}</span>
           <div className="h-[3px]"></div>
           <p className="m-0 empty:hidden h-[21px] text-semantic-text-tertiary typo-14-regular">{p.category}</p>

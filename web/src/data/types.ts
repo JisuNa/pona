@@ -20,5 +20,5 @@ export type Product = {
   soldOut?: boolean
 }
 
-// What a card needs at least: products from the API have no vendor, category, rating, ... Without a currency the price is in euro (mock data).
-export type CardProduct = Pick<Product, 'id' | 'handle' | 'title' | 'image' | 'aspectRatio' | 'price'> & Partial<Product> & { currency?: 'KRW' }
+// What a card needs at least: products from the API have no category, rating, ... Without a currency the price is in euro (mock data).
+export type CardProduct = Pick<Product, 'id' | 'handle' | 'vendor' | 'title' | 'image' | 'aspectRatio' | 'price'> & Partial<Product> & { currency?: 'KRW' }
