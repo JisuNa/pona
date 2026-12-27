@@ -8,6 +8,7 @@ data class ProductSummaryResponse(
     val brandId: Long,
     val brandName: String,
     val name: String,
+    val imageUrl: String?,
     val price: Long,
     val soldOut: Boolean,
 ) {
@@ -18,6 +19,7 @@ data class ProductSummaryResponse(
             product.brandId,
             product.brandName,
             product.name,
+            product.imageUrl,
             product.price,
             product.soldOut,
         )

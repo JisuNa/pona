@@ -7,6 +7,7 @@ data class ProductUpdateRequest(
     val brandId: Long,
     val name: String,
     val description: String,
+    val imageUrl: String?,
 ) {
-    fun toDomain(): ProductInfo = ProductInfo(categoryId, brandId, name, description)
+    fun toDomain(): ProductInfo = ProductInfo(categoryId, brandId, name, description, imageUrl)
 }

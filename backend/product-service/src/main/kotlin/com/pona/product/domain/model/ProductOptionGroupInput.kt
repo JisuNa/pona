@@ -1,5 +1,6 @@
 package com.pona.product.domain.model
 
+import com.pona.product.domain.exception.requireImageUrl
 import com.pona.product.domain.exception.requireInput
 import com.pona.product.domain.exception.requireLength
 
@@ -25,17 +26,12 @@ class ProductOptionGroupInput(
 
         init {
             requireLength(this.name, 255, "옵션값 이름")
-            requireInput(
-                imageUrl == null || imageUrl.length <= IMAGE_URL_MAX_LENGTH && IMAGE_URL.matches(imageUrl),
-                "이미지 주소는 https://로 시작하는 ${IMAGE_URL_MAX_LENGTH}자 이하 주소여야 합니다",
-            )
+            requireImageUrl(imageUrl)
             requireInput(colorCode == null || COLOR_CODE.matches(colorCode), "색상 코드는 #RRGGBB 형식이어야 합니다")
         }
     }
 
     companion object {
-        private const val IMAGE_URL_MAX_LENGTH = 2048
-        private val IMAGE_URL = Regex("https://[^\\s/]\\S*")
         private val COLOR_CODE = Regex("#[0-9A-Fa-f]{6}")
     }
 }

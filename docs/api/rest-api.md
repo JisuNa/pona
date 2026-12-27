@@ -127,9 +127,9 @@ HTTP 상태는 생성과 삭제를 포함해 모두 200. API 표의 "응답"은 
 | ID | 메서드·경로 | 인증 | 요청 | 응답 | 에러 |
 |---|---|---|---|---|---|
 | B-08 | `GET /categories` | 공개 | 없음 | `items[]`: `id` long, `name` string, `sortOrder` int, `children[]`(같은 구조, 최대 3단계) | - |
-| B-09 | `GET /products/search` | 공개 | 쿼리: `keyword` string 필수(1~255자), `sort`?, 페이지 | 페이지. `items[]`: `id` long, `categoryId` long, `brandId` long, `brandName` string, `name` string, `price` long, `soldOut` boolean | - |
+| B-09 | `GET /products/search` | 공개 | 쿼리: `keyword` string 필수(1~255자), `sort`?, 페이지 | 페이지. `items[]`: `id` long, `categoryId` long, `brandId` long, `brandName` string, `name` string, `imageUrl` string?, `price` long, `soldOut` boolean | - |
 | B-10 | `GET /categories/{categoryId}/products` | 공개 | 쿼리: `sort`?, 페이지 | B-09와 같음 | 404 `CATEGORY_NOT_FOUND` |
-| B-11 | `GET /products/{productId}` | 공개 | 없음 | `id`, `categoryId`, `brandId`, `brandName`, `name`, `description`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `price`, `soldOut`, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
+| B-11 | `GET /products/{productId}` | 공개 | 없음 | `id`, `categoryId`, `brandId`, `brandName`, `name`, `description`, `imageUrl`?<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `price`, `soldOut`, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
 | B-12 | `GET /brands` | 공개 | 없음 | `items[]`: `id` long, `name` string | - |
 | B-13 | `GET /brands/{brandId}/products` | 공개 | 쿼리: `sort`?, 페이지 | B-09와 같음 | 404 `BRAND_NOT_FOUND` |
 
@@ -179,9 +179,9 @@ B-09, B-10, B-13의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
 | ID | 메서드·경로 | 요청 | 응답 | 에러 |
 |---|---|---|---|---|
 | A-04 | `GET /admin/products` | 쿼리: `categoryId` long?(하위 포함), `status` `ON_SALE`\|`HIDDEN`?, `keyword` string?, 페이지 | 페이지. `items[]`: `id`, `categoryId`, `name`, `status`, `price` long?(판매 중 SKU 최저가), `stock` long(SKU 재고 합계) | - |
-| A-05 | `GET /admin/products/{productId}` | 없음 | `id`, `categoryId`, `brandId`, `name`, `description`, `status`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `skuCode`, `price`, `status`, `stock` int, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
+| A-05 | `GET /admin/products/{productId}` | 없음 | `id`, `categoryId`, `brandId`, `name`, `description`, `imageUrl`?, `status`<br>`optionGroups[]`: `id`, `name`, `values[]`(`id`, `name`, `imageUrl`?, `colorCode`?)<br>`skus[]`: `id`, `skuCode`, `price`, `status`, `stock` int, `optionValueIds[]` | 404 `PRODUCT_NOT_FOUND` |
 | A-06 | `POST /admin/products` | 아래 "상품 등록 요청" | `id` | 404 `CATEGORY_NOT_FOUND`<br>404 `BRAND_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF`<br>409 `DUPLICATE_SKU_CODE` |
-| A-07 | `PATCH /admin/products/{productId}` | `categoryId` long 필수<br>`brandId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수(UTF-8 65,535바이트 이하) | `id` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>404 `BRAND_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF` |
+| A-07 | `PATCH /admin/products/{productId}` | `categoryId` long 필수<br>`brandId` long 필수<br>`name` string 필수(1~255자)<br>`description` string 필수(UTF-8 65,535바이트 이하)<br>`imageUrl` string?(없으면 저장된 이미지 주소를 지움) | `id` | 404 `PRODUCT_NOT_FOUND`<br>404 `CATEGORY_NOT_FOUND`<br>404 `BRAND_NOT_FOUND`<br>409 `CATEGORY_NOT_LEAF` |
 | A-08 | `PUT /admin/products/{productId}/status` | `status` `ON_SALE`\|`HIDDEN` 필수 | `id` | 404 `PRODUCT_NOT_FOUND` |
 | A-09 | `PUT /admin/products/{productId}/option-groups` | `optionGroups[]` 필수: `id` long 필수, `name` string 필수(1~50자), `values[]` 필수(`id` long?, `name` string 필수(1~255자), `imageUrl` string?, `colorCode` string?) | `optionGroups[]`(A-05와 같은 구조) | 404 `PRODUCT_NOT_FOUND`<br>409 `OPTION_NAME_CONFLICT` |
 | A-10 추가 | `POST /admin/products/{productId}/skus` | `skuCode` string 필수(1~50자)<br>`price` long 필수(1 이상)<br>`stock` int 필수(0 이상)<br>`status` `ON_SALE`\|`STOPPED` 필수<br>`optionValueIds[]` long 필수 | `id` | 404 `PRODUCT_NOT_FOUND`<br>409 `DUPLICATE_SKU_CODE`<br>409 `DUPLICATE_SKU_OPTIONS` |
@@ -201,7 +201,7 @@ B-09, B-10, B-13의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
 - A-10 추가: `optionValueIds`는 그 상품의 옵션 종류마다 하나씩이며 순서 무관. 아니면 400
 - A-10 수정: 재고는 바꿀 수 없음. A-13을 사용
 - A-06, A-10 추가: `option_key`는 옵션값 ID를 숫자 오름차순으로 정렬해 `-`로 이은 값. 옵션이 없으면 빈 문자열
-- A-06, A-09: `imageUrl`은 `https://` 주소로 2048자 이하, `colorCode`는 `#RRGGBB`
+- A-06, A-07, A-09: `imageUrl`은 `https://` 주소로 2048자 이하, `colorCode`는 `#RRGGBB`
 - A-06, A-07, A-09: 상품 이름, 옵션 종류 이름, 옵션값 이름(`skus[].optionValues[]` 포함)은 앞뒤 공백을 없앤 뒤 검사하고 저장
 - A-06, A-10: `skuCode`는 앞뒤 공백을 없애고 대문자로 바꾼 뒤 길이를 검사하고 저장. 전체 상품에서 고유
 
@@ -213,6 +213,7 @@ B-09, B-10, B-13의 `sort`. 생략하면 `LATEST`, 표에 없는 값은 400.
 | `brandId` | long | 필수 | |
 | `name` | string | 필수 | 1~255자 |
 | `description` | string | 필수 | UTF-8 65,535바이트 이하 |
+| `imageUrl` | string | 선택 | 상품 대표 이미지 주소 |
 | `status` | `ON_SALE`\|`HIDDEN` | 필수 | |
 | `optionGroups[]` | object | 필수 | 0~5개. 옵션이 없으면 빈 목록 |
 | `optionGroups[].name` | string | 필수 | 1~50자 |

@@ -6,6 +6,7 @@ data class ProductSummary(
     val brandId: Long,
     val brandName: String,
     val name: String,
+    val imageUrl: String?,
     val price: Long,
     val soldOut: Boolean,
 )

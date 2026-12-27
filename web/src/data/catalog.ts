@@ -4,11 +4,11 @@ import type { CardProduct } from './types'
 
 export type CategoryItem = { id: number; name: string; sortOrder: number; children: CategoryItem[] }
 export type Brand = { id: number; name: string }
-export type ProductSummary = { id: number; categoryId: number; brandId: number; brandName: string; name: string; price: number; soldOut: boolean }
+export type ProductSummary = { id: number; categoryId: number; brandId: number; brandName: string; name: string; imageUrl: string | null; price: number; soldOut: boolean }
 export type ProductPage = { items: ProductSummary[]; page: number; size: number; totalElements: number; totalPages: number }
 export type OptionGroup = { id: number; name: string; values: { id: number; name: string }[] }
 export type Sku = { id: number; price: number; soldOut: boolean; optionValueIds: number[] }
-export type ProductDetail = { id: number; categoryId: number; brandId: number; brandName: string; name: string; description: string | null; optionGroups: OptionGroup[]; skus: Sku[] }
+export type ProductDetail = { id: number; categoryId: number; brandId: number; brandName: string; name: string; description: string | null; imageUrl: string | null; optionGroups: OptionGroup[]; skus: Sku[] }
 
 // The only sorts the API supports; the first is its default.
 export const productSorts: [string, string][] = [
@@ -27,15 +27,15 @@ export const parseId = (v: string) => (/^[1-9]\d*$/.test(v) && Number.isSafeInte
 export const categoryHref = (id: number) => `/categories/${id}`
 export const brandHref = (id: number) => `/brands/${id}`
 
-// The API has no images yet.
-export const productImage = placeholder('No image', '#b8b8b8', 645, 775)
+// For products without an image.
+export const noImage = placeholder('No image', '#b8b8b8', 645, 775)
 
 export const toCard = (p: ProductSummary): CardProduct => ({
   id: String(p.id),
   handle: String(p.id),
   vendor: p.brandName,
   title: p.name,
-  image: productImage,
+  image: p.imageUrl ?? noImage,
   aspectRatio: 645 / 775,
   price: p.price,
   currency: 'KRW',
