@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import { Icon } from '../components/product/Icon'
 import Options from '../components/product/Options'
-import { brandHref, productImage, type ProductDetail as Detail } from '../data/catalog'
+import { brandHref, noImage, type ProductDetail as Detail } from '../data/catalog'
 
 // Product from the API. It shows only what the API provides; Product.tsx is the mock page.
 export default function ProductDetail({ product: p }: { product: Detail }) {
   return (
     <div className="flex flex-col pb-[40px] md:flex-row md:items-start md:gap-[32px]">
       <div className="-mx-[16px] md:w-1/2 md:shrink-0 md:pt-[16px]">
-        <img src={productImage} alt={p.name} width={645} height={775} className="block aspect-square w-full object-cover" />
+        <img src={p.imageUrl ?? noImage} alt={p.name} width={645} height={775} className="block aspect-square w-full object-cover" />
       </div>
       <div className="flex flex-col pt-[12px] md:min-w-0 md:flex-1 md:pt-[16px]">
         <Link className="inline-flex h-[24px] w-fit items-center text-semantic-text-strong" href={brandHref(p.brandId)}>

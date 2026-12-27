@@ -125,6 +125,7 @@ class ProductRepositoryAdapter(
             product.info.brandId,
             product.info.name,
             product.info.description,
+            product.info.imageUrl,
             product.status,
             groups.toMutableList(),
         )
@@ -145,6 +146,7 @@ class ProductRepositoryAdapter(
             .set(productEntity.brandId, info.brandId)
             .set(productEntity.name, info.name)
             .set(productEntity.description, info.description)
+            .set(productEntity.imageUrl, info.imageUrl)
             .where(productEntity.id.eq(id))
             .execute() == 1L
     }
@@ -207,6 +209,7 @@ class ProductRepositoryAdapter(
                     brandEntity.id,
                     brandEntity.name,
                     productEntity.name,
+                    productEntity.imageUrl,
                     price,
                     productSkuEntity.stock.max().eq(0),
                 ),
@@ -215,7 +218,14 @@ class ProductRepositoryAdapter(
             .join(productEntity.skus, productSkuEntity)
             .join(brandEntity).on(brandEntity.id.eq(productEntity.brandId))
             .where(*conditions)
-            .groupBy(productEntity.id, productEntity.categoryId, brandEntity.id, brandEntity.name, productEntity.name)
+            .groupBy(
+                productEntity.id,
+                productEntity.categoryId,
+                brandEntity.id,
+                brandEntity.name,
+                productEntity.name,
+                productEntity.imageUrl,
+            )
             .orderBy(*order)
             .offset(query.page.toLong() * query.size)
             .limit(query.size.toLong())

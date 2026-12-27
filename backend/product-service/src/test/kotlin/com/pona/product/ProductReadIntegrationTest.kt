@@ -53,6 +53,7 @@ class ProductReadIntegrationTest(
 
     @Test
     fun `인증 없이 상품명으로 판매 중 상품을 최신순으로 검색한다`() {
+        jdbc.update("UPDATE products SET image_url = 'https://img.example.com/product.webp' WHERE id = 1")
         search("셔츠").andExpect {
             status { isOk() }
             jsonPath("$.code") { value("200.1") }
@@ -64,6 +65,7 @@ class ProductReadIntegrationTest(
             jsonPath("$.data.items[3].brandId") { value(1) }
             jsonPath("$.data.items[3].brandName") { value("브랜드") }
             jsonPath("$.data.items[3].name") { value("기본 셔츠") }
+            jsonPath("$.data.items[*].imageUrl") { value(contains(null, null, null, "https://img.example.com/product.webp")) }
             jsonPath("$.data.page") { value(0) }
             jsonPath("$.data.size") { value(20) }
             jsonPath("$.data.totalElements") { value(4) }
@@ -313,6 +315,7 @@ class ProductReadIntegrationTest(
     @Test
     fun `상품 상세는 판매 중 SKU와 그 SKU가 쓰는 옵션값만 순서대로 반환한다`() {
         insertProduct(6, 20, "틴트")
+        jdbc.update("UPDATE products SET image_url = 'https://img.example.com/tint.webp' WHERE id = 6")
         jdbc.update("INSERT INTO product_option_groups (id, product_id, name) VALUES (1, 6, '호수'), (2, 6, '용량')")
         jdbc.update(
             """
@@ -335,6 +338,7 @@ class ProductReadIntegrationTest(
             jsonPath("$.data.brandName") { value("브랜드") }
             jsonPath("$.data.name") { value("틴트") }
             jsonPath("$.data.description") { value("틴트 설명") }
+            jsonPath("$.data.imageUrl") { value("https://img.example.com/tint.webp") }
             jsonPath("$.data.options") { doesNotExist() }
             jsonPath("$.data.optionGroups[*].id") { value(contains(1, 2)) }
             jsonPath("$.data.optionGroups[*].name") { value(contains("호수", "용량")) }

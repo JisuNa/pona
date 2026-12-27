@@ -19,6 +19,7 @@ class ProductEntity(
     val brandId: Long,
     val name: String,
     val description: String,
+    val imageUrl: String?,
     val status: ProductStatus,
     @OneToMany(cascade = [CascadeType.PERSIST])
     @JoinColumn(name = "product_id", nullable = false, updatable = false)
@@ -41,6 +42,7 @@ class ProductEntity(
         brandName,
         name,
         description,
+        imageUrl,
         status,
         optionGroups.map { it.toDomain() },
         skus.map { it.toDomain() },

@@ -13,12 +13,13 @@ data class ProductCreateRequest(
     val brandId: Long,
     val name: String,
     val description: String,
+    val imageUrl: String?,
     val status: ProductStatus,
     val optionGroups: List<OptionGroup>,
     val skus: List<Sku>,
 ) {
     fun toDomain(): NewProduct = NewProduct(
-        ProductInfo(categoryId, brandId, name, description),
+        ProductInfo(categoryId, brandId, name, description, imageUrl),
         status,
         optionGroups.map { group ->
             ProductOptionGroupInput(

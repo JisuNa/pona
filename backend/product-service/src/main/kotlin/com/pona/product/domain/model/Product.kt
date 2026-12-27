@@ -7,6 +7,7 @@ data class Product(
     val brandName: String,
     val name: String,
     val description: String,
+    val imageUrl: String?,
     val status: ProductStatus,
     val optionGroups: List<OptionGroup>,
     val skus: List<Sku>,

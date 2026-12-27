@@ -9,6 +9,7 @@ data class ProductDetailResponse(
     val brandName: String,
     val name: String,
     val description: String,
+    val imageUrl: String?,
     val optionGroups: List<ProductOptionGroupResponse>,
     val skus: List<ProductSkuResponse>,
 ) {
@@ -20,6 +21,7 @@ data class ProductDetailResponse(
             product.brandName,
             product.name,
             product.description,
+            product.imageUrl,
             product.optionGroups.map { ProductOptionGroupResponse.from(it) },
             product.skus.map { ProductSkuResponse.from(it) },
         )
