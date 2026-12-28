@@ -3,6 +3,7 @@ CREATE TABLE payments
     id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '결제 식별자',
     order_id          BIGINT UNSIGNED NOT NULL COMMENT '주문 식별자',
     member_id         BIGINT UNSIGNED NOT NULL COMMENT '회원 식별자',
+    pg_provider       VARCHAR(20) COLLATE utf8mb4_0900_bin NOT NULL COMMENT '결제를 처리하는 PG(TOSS: 토스페이먼츠)',
     pg_order_id       VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'PG에 보내는 주문번호. 결제를 시도할 때마다 새로 만든다. 승인 요청의 멱등키로도 쓴다',
     pg_payment_key    VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT 'PG가 발급한 결제 키(토스페이먼츠는 paymentKey). 승인 요청 전이면 NULL',
     amount            BIGINT UNSIGNED NOT NULL COMMENT '결제 금액(원)',
@@ -14,16 +15,15 @@ CREATE TABLE payments
     active_order_id   BIGINT UNSIGNED AS (CASE WHEN status IN ('CONFIRMING', 'DONE', 'NEEDS_REVIEW') THEN order_id END) STORED COMMENT '한 주문의 중복 승인을 막는 값. READY, FAILED 면 NULL',
     CONSTRAINT pk_payments PRIMARY KEY (id),
     CONSTRAINT uk_payments_pg_order_id UNIQUE (pg_order_id),
-    CONSTRAINT uk_payments_pg_payment_key UNIQUE (pg_payment_key),
+    CONSTRAINT uk_payments_pg_payment_key UNIQUE (pg_provider, pg_payment_key),
     CONSTRAINT uk_payments_active_order_id UNIQUE (active_order_id),
     CONSTRAINT ck_payments_confirm_key CHECK (
         (status NOT IN ('CONFIRMING', 'DONE') AND approved_at IS NULL)
         OR (pg_payment_key IS NOT NULL AND pg_payment_key <> '')
     ),
     CONSTRAINT ck_payments_approved_at CHECK (
-        (status = 'DONE' AND approved_at IS NOT NULL)
-        OR (status IN ('READY', 'CONFIRMING', 'FAILED') AND approved_at IS NULL)
-        OR status = 'NEEDS_REVIEW'
+        (status <> 'DONE' OR approved_at IS NOT NULL)
+        AND (status NOT IN ('READY', 'CONFIRMING', 'FAILED') OR approved_at IS NULL)
     ),
     INDEX idx_payments_order_id (order_id),
     INDEX idx_payments_status_updated_at (status, updated_at)
