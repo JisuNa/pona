@@ -21,19 +21,33 @@ CREATE TABLE payments
   COLLATE = utf8mb4_0900_ai_ci
   COMMENT = '결제';
 
-CREATE TABLE payment_ledgers
+CREATE TABLE ledger_transactions
 (
-    id                   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '원장 식별자',
+    id                   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '원장 거래 식별자',
     payment_id           BIGINT UNSIGNED NOT NULL COMMENT '결제 식별자',
     type                 VARCHAR(20) NOT NULL COMMENT '거래 종류(APPROVAL: 승인)',
-    amount               BIGINT UNSIGNED NOT NULL COMMENT '거래 금액(원)',
     toss_transaction_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '토스페이먼츠 거래 키',
     transacted_at        DATETIME(6) NOT NULL COMMENT '거래 일시(UTC)',
-    CONSTRAINT pk_payment_ledgers PRIMARY KEY (id),
-    CONSTRAINT uk_payment_ledgers_toss_transaction_key UNIQUE (toss_transaction_key),
-    INDEX idx_payment_ledgers_transacted_at (transacted_at),
-    CONSTRAINT fk_payment_ledgers_payment FOREIGN KEY (payment_id) REFERENCES payments (id)
+    CONSTRAINT pk_ledger_transactions PRIMARY KEY (id),
+    CONSTRAINT uk_ledger_transactions_toss_transaction_key UNIQUE (toss_transaction_key),
+    INDEX idx_ledger_transactions_transacted_at (transacted_at),
+    CONSTRAINT fk_ledger_transactions_payment FOREIGN KEY (payment_id) REFERENCES payments (id)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci
-  COMMENT = '결제 원장. 추가만 하고 수정하거나 삭제하지 않는다';
+  COMMENT = '원장 거래';
+
+CREATE TABLE ledger_entries
+(
+    id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '분개 식별자',
+    ledger_transaction_id BIGINT UNSIGNED NOT NULL COMMENT '원장 거래 식별자',
+    account               VARCHAR(30) NOT NULL COMMENT '계정(TOSS_RECEIVABLE: 토스에서 받을 돈, ADVANCE_RECEIVED: 고객에게 미리 받은 상품 대금)',
+    direction             VARCHAR(10) NOT NULL COMMENT '차변, 대변 구분(DEBIT: 차변, CREDIT: 대변)',
+    amount                BIGINT UNSIGNED NOT NULL COMMENT '금액(원)',
+    CONSTRAINT pk_ledger_entries PRIMARY KEY (id),
+    CONSTRAINT uk_ledger_entries_transaction_account_direction UNIQUE (ledger_transaction_id, account, direction),
+    CONSTRAINT fk_ledger_entries_ledger_transaction FOREIGN KEY (ledger_transaction_id) REFERENCES ledger_transactions (id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_0900_ai_ci
+  COMMENT = '원장 분개';
