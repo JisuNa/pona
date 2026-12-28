@@ -14,6 +14,7 @@ CREATE TABLE payments
     updated_at        DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정 일시(UTC)',
     active_order_id   BIGINT UNSIGNED AS (CASE WHEN status IN ('CONFIRMING', 'DONE', 'NEEDS_REVIEW') THEN order_id END) STORED COMMENT '한 주문의 중복 승인을 막는 값. READY, FAILED 면 NULL',
     CONSTRAINT pk_payments PRIMARY KEY (id),
+    CONSTRAINT uk_payments_id_pg_provider UNIQUE (id, pg_provider),
     CONSTRAINT uk_payments_pg_order_id UNIQUE (pg_order_id),
     CONSTRAINT uk_payments_pg_payment_key UNIQUE (pg_provider, pg_payment_key),
     CONSTRAINT uk_payments_active_order_id UNIQUE (active_order_id),
@@ -37,13 +38,14 @@ CREATE TABLE ledger_transactions
     id                   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '원장 거래 식별자',
     payment_id           BIGINT UNSIGNED NOT NULL COMMENT '결제 식별자',
     type                 VARCHAR(20) COLLATE utf8mb4_0900_bin NOT NULL COMMENT '거래 종류(APPROVAL: 승인)',
+    pg_provider          VARCHAR(20) COLLATE utf8mb4_0900_bin NOT NULL COMMENT '거래를 처리한 PG. 결제의 PG와 같아야 한다',
     pg_transaction_key   VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'PG가 발급한 거래 키. 한 결제의 승인 거래와 취소 거래를 구분한다',
     transacted_at        DATETIME(6) NOT NULL COMMENT '거래 일시(UTC)',
     CONSTRAINT pk_ledger_transactions PRIMARY KEY (id),
-    CONSTRAINT uk_ledger_transactions_pg_transaction_key UNIQUE (pg_transaction_key),
+    CONSTRAINT uk_ledger_transactions_pg_transaction_key UNIQUE (pg_provider, pg_transaction_key),
     CONSTRAINT uk_ledger_transactions_payment_type UNIQUE (payment_id, type),
     INDEX idx_ledger_transactions_transacted_at (transacted_at),
-    CONSTRAINT fk_ledger_transactions_payment FOREIGN KEY (payment_id) REFERENCES payments (id)
+    CONSTRAINT fk_ledger_transactions_payment FOREIGN KEY (payment_id, pg_provider) REFERENCES payments (id, pg_provider)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci
