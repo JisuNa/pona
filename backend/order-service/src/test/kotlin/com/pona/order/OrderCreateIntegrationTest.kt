@@ -85,6 +85,16 @@ class OrderCreateIntegrationTest(
         assertEquals("홍길동", jdbc.queryForMap("SELECT * FROM order_shipping_address")["recipient_name"])
     }
 
+    @Test
+    fun `주문 상품은 여러 개여도 INSERT 한 번으로 저장한다`() {
+        val before = insertCount()
+
+        create().andExpect { status { isOk() } }
+
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM order_item", Int::class.java))
+        assertEquals(3, insertCount() - before)
+    }
+
     @ParameterizedTest
     @CsvSource("REJECTED, STOCK_REJECTED", "UNKNOWN, STOCK_PENDING")
     fun `재고 차감 결과를 주문 상태로 저장하고 200을 반환한다`(result: StockDeductionResult, expected: String) {
@@ -184,6 +194,9 @@ class OrderCreateIntegrationTest(
         assertEquals(0, orderCount())
         verify(products, never()).deductStock(anyOrderId(), anyItems())
     }
+
+    private fun insertCount(): Long =
+        (jdbc.queryForMap("SHOW GLOBAL STATUS LIKE 'Com_insert'")["Value"] as String).toLong()
 
     private fun orderCount(): Int? = jdbc.queryForObject("SELECT COUNT(*) FROM `order`", Int::class.java)
 
