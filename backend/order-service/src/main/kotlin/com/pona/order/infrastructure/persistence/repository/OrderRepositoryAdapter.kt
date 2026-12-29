@@ -12,6 +12,11 @@ import com.pona.order.domain.repository.OrderRepository
 import com.pona.order.domain.vo.IdempotencyKey
 import com.pona.order.infrastructure.persistence.entity.OrderEntity
 import com.pona.order.infrastructure.persistence.entity.OrderShippingAddressEntity
+import com.pona.order.infrastructure.persistence.entity.QOrderEntity.Companion.orderEntity
+import com.pona.order.infrastructure.persistence.entity.QOrderItemEmbeddable
+import com.querydsl.core.Tuple
+import com.querydsl.jpa.JPAExpressions
+import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.EntityManager
 import org.hibernate.exception.ConstraintViolationException
 import org.springframework.stereotype.Repository
@@ -20,54 +25,48 @@ import java.time.Instant
 
 @Repository
 class OrderRepositoryAdapter(
+    private val queryFactory: JPAQueryFactory,
     private val entityManager: EntityManager,
 ) : OrderRepository {
     @Transactional(readOnly = true)
     override fun findAll(memberId: Long, from: Instant?, until: Instant?, query: PageQuery): PageResult<OrderListItem> {
-        val parameters = listOfNotNull("memberId" to memberId, from?.let { "from" to it }, until?.let { "until" to it })
-        val where = listOfNotNull(
-            "o.memberId = :memberId",
-            from?.let { "o.createdAt >= :from" },
-            until?.let { "o.createdAt < :until" },
-        ).joinToString(" AND ")
-        val orders = entityManager
-            .createQuery("SELECT o FROM OrderEntity o WHERE $where ORDER BY o.id DESC", OrderEntity::class.java)
-            .apply { parameters.forEach { (name, value) -> setParameter(name, value) } }
-            .setFirstResult(query.page * query.size)
-            .setMaxResults(query.size)
-            .resultList
+        val conditions = arrayOf(
+            orderEntity.memberId.eq(memberId),
+            from?.let { orderEntity.createdAt.goe(it) },
+            until?.let { orderEntity.createdAt.lt(it) },
+        )
+        val orders = queryFactory.selectFrom(orderEntity)
+            .where(*conditions)
+            .orderBy(orderEntity.id.desc())
+            .offset(query.page.toLong() * query.size)
+            .limit(query.size.toLong())
+            .fetch()
             .map { it.toDomain() }
-        val total = entityManager
-            .createQuery("SELECT COUNT(o) FROM OrderEntity o WHERE $where", Long::class.javaObjectType)
-            .apply { parameters.forEach { (name, value) -> setParameter(name, value) } }
-            .singleResult
+        val total = queryFactory.select(orderEntity.count()).from(orderEntity).where(*conditions).fetchOne() ?: 0
         val representatives = findRepresentatives(orders.map { it.id })
         val items = orders.map {
             val representative = representatives.getValue(it.id)
-            OrderListItem(it, representative.productName, representative.productImageUrl, representative.itemCount)
+            OrderListItem(
+                it,
+                checkNotNull(representative.get(representativeItem.productName)),
+                representative.get(representativeItem.productImageUrl),
+                checkNotNull(representative.get(orderEntity.items.size())),
+            )
         }
         return PageResult(items, query, total)
     }
 
     @Transactional(readOnly = true)
-    override fun findById(memberId: Long, id: Long): OrderDetail? = entityManager
-        .createQuery("SELECT o FROM OrderEntity o WHERE o.id = :id AND o.memberId = :memberId", OrderEntity::class.java)
-        .setParameter("id", id)
-        .setParameter("memberId", memberId)
-        .resultList
-        .firstOrNull()
+    override fun findById(memberId: Long, id: Long): OrderDetail? = queryFactory.selectFrom(orderEntity)
+        .where(orderEntity.id.eq(id), orderEntity.memberId.eq(memberId))
+        .fetchOne()
         ?.let { toDetail(it) }
 
     @Transactional(readOnly = true)
-    override fun findByIdempotencyKey(memberId: Long, idempotencyKey: IdempotencyKey): OrderDetail? = entityManager
-        .createQuery(
-            "SELECT o FROM OrderEntity o WHERE o.memberId = :memberId AND o.idempotencyKey = :idempotencyKey",
-            OrderEntity::class.java,
-        )
-        .setParameter("memberId", memberId)
-        .setParameter("idempotencyKey", idempotencyKey.value.toString())
-        .resultList
-        .firstOrNull()
+    override fun findByIdempotencyKey(memberId: Long, idempotencyKey: IdempotencyKey): OrderDetail? = queryFactory
+        .selectFrom(orderEntity)
+        .where(orderEntity.memberId.eq(memberId), orderEntity.idempotencyKey.eq(idempotencyKey.value.toString()))
+        .fetchOne()
         ?.let { toDetail(it) }
 
     @Transactional
@@ -83,42 +82,40 @@ class OrderRepositoryAdapter(
     }
 
     @Transactional
-    override fun updateStatus(id: Long, from: OrderStatus, to: OrderStatus): Boolean = entityManager
-        .createQuery("UPDATE OrderEntity o SET o.status = :to WHERE o.id = :id AND o.status = :from")
-        .setParameter("to", to)
-        .setParameter("id", id)
-        .setParameter("from", from)
-        .executeUpdate() == 1
+    override fun updateStatus(id: Long, from: OrderStatus, to: OrderStatus): Boolean = queryFactory.update(orderEntity)
+        .set(orderEntity.status, to)
+        .where(orderEntity.id.eq(id), orderEntity.status.eq(from))
+        .execute() == 1L
 
     private fun toDetail(order: OrderEntity): OrderDetail {
         val address = entityManager.find(OrderShippingAddressEntity::class.java, order.id)
         return OrderDetail(order.toDomain(), order.items.map { it.toDomain() }, address.toDomain())
     }
 
-    private fun findRepresentatives(orderIds: List<Long>): Map<Long, Representative> {
+    private fun findRepresentatives(orderIds: List<Long>): Map<Long, Tuple> {
         if (orderIds.isEmpty()) return emptyMap()
-        return entityManager
-            .createQuery(
-                """
-                SELECT o.id, i.productName, i.productImageUrl, SIZE(o.items)
-                FROM OrderEntity o JOIN o.items i
-                WHERE o.id IN :orderIds AND i.skuId = (SELECT MIN(item.skuId) FROM o.items item)
-                """,
-                Representative::class.java,
+        return queryFactory
+            .select(
+                orderEntity.id,
+                representativeItem.productName,
+                representativeItem.productImageUrl,
+                orderEntity.items.size(),
             )
-            .setParameter("orderIds", orderIds)
-            .resultList
-            .associateBy { it.orderId }
+            .from(orderEntity)
+            .join(orderEntity.items, representativeItem)
+            .where(
+                orderEntity.id.`in`(orderIds),
+                representativeItem.skuId.eq(
+                    JPAExpressions.select(item.skuId.min()).from(orderEntity.items, item),
+                ),
+            )
+            .fetch()
+            .associateBy { checkNotNull(it.get(orderEntity.id)) }
     }
-
-    private data class Representative(
-        val orderId: Long,
-        val productName: String,
-        val productImageUrl: String?,
-        val itemCount: Int,
-    )
 
     private companion object {
         const val IDEMPOTENCY_KEY_CONSTRAINT = "uk_order_member_id_idempotency_key"
+        val representativeItem = QOrderItemEmbeddable("representativeItem")
+        val item = QOrderItemEmbeddable("item")
     }
 }

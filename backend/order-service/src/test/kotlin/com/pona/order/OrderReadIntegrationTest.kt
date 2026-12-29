@@ -44,7 +44,7 @@ class OrderReadIntegrationTest(
                                     brand_id, brand_name, selected_options, unit_price, quantity)
             VALUES (2, 42, 'SKU-42', 9, '쿠션', NULL, 1, '포나', '[{"name": "색상", "value": "01호"}]', 18000, 2),
                    (2, 7, 'SKU-7', 3, '립밤', 'https://cdn.pona.com/3.png', 1, '포나', '[]', 5000, 1),
-                   (1, 7, 'SKU-7', 3, '립밤', NULL, 1, '포나', '[]', 1000, 1),
+                   (1, 8, 'SKU-8', 3, '립밤', NULL, 1, '포나', '[]', 1000, 1),
                    (3, 7, 'SKU-7', 3, '립밤', NULL, 1, '포나', '[]', 1000, 1),
                    (4, 7, 'SKU-7', 3, '립밤', NULL, 1, '포나', '[]', 1000, 1),
                    (5, 7, 'SKU-7', 3, '립밤', NULL, 1, '포나', '[]', 1000, 1)
