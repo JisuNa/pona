@@ -1,0 +1,32 @@
+image: pona/order-service:0.0.1-SNAPSHOT
+env:
+  - name: JAVA_TOOL_OPTIONS
+    value: -Xmx256m
+  - name: DB_HOST
+    value: host.docker.internal
+  - name: ORDER_MYSQL_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: pona-secrets
+        key: ORDER_MYSQL_PASSWORD
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: 8080
+startupProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+  periodSeconds: 5
+  failureThreshold: 6
+resources:
+  requests:
+    cpu: 200m
+    memory: 448Mi
+  limits:
+    cpu: "1"
+    memory: 704Mi
