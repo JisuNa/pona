@@ -8,13 +8,10 @@ import com.pona.inventory.domain.model.InventoryOrderStatus
 import com.pona.inventory.domain.model.OrderItems
 import com.pona.inventory.domain.repository.InventoryOrderRepository
 import com.pona.inventory.domain.repository.InventoryRepository
-import org.springframework.dao.PessimisticLockingFailureException
-import org.springframework.resilience.annotation.Retryable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
-@Retryable(includes = [PessimisticLockingFailureException::class], maxRetries = 2, delay = 50, jitter = 25)
 class InventoryService(
     private val inventories: InventoryRepository,
     private val inventoryOrders: InventoryOrderRepository,

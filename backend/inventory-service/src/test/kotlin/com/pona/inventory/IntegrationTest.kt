@@ -42,6 +42,7 @@ abstract class IntegrationTest {
     protected fun ResultActionsDsl.andExpectError(status: Int, code: String) = andExpect {
         status { isEqualTo(status) }
         jsonPath("$.code") { value(code) }
+        jsonPath("$.message") { isNotEmpty() }
         jsonPath("$.status") { value(status) }
     }
 

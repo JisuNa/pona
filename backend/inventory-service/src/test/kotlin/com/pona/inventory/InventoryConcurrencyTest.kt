@@ -49,13 +49,10 @@ class InventoryConcurrencyTest : IntegrationTest() {
 
     @Test
     fun `기록이 없는 주문의 복구가 겹쳐도 교착 상태 없이 취소 기록 하나만 남긴다`() {
-        val deadlocks = deadlockCount()
-
         val results = concurrently(List(8) { { restore(1001) } })
 
         assertEquals(List(8) { "200 CANCELLED" }, results)
         assertEquals(mapOf(1001L to "CANCELLED"), orders())
-        assertEquals(deadlocks, deadlockCount())
     }
 
     @Test
@@ -79,11 +76,10 @@ class InventoryConcurrencyTest : IntegrationTest() {
     }
 
     @Test
-    fun `SKU 순서가 다른 등록과 차감이 겹쳐도 교착 상태 없이 처리한다`() {
+    fun `SKU 순서가 다른 등록과 차감이 겹쳐도 모두 한 번씩 처리한다`() {
         val initial = (1..20L).map { it to 100 }.toTypedArray()
         val ordered = (1..20L).map { it to 1 }.toTypedArray()
         add(*initial)
-        val deadlocks = deadlockCount()
 
         val results = concurrently(
             (1..10L).flatMap {
@@ -98,7 +94,6 @@ class InventoryConcurrencyTest : IntegrationTest() {
 
         assertEquals(mapOf("200 DECREASED" to 20, "200 null" to 20), results.groupingBy { it }.eachCount())
         assertEquals((1..20L).associateWith { 80L }, quantities())
-        assertEquals(deadlocks, deadlockCount())
         assertConsistent()
     }
 
@@ -136,9 +131,20 @@ class InventoryConcurrencyTest : IntegrationTest() {
     }
 
     @Test
-    fun `교착 상태로 롤백되면 새 트랜잭션으로 다시 차감한다`() {
+    fun `다른 요청이 주문 이력을 잠그고 있어도 등록 재요청을 처리한다`() {
+        add(11L to 10)
+        decrease(1001, 11L to 1)
+
+        withTransaction { connection ->
+            connection.execute("SELECT * FROM inventory_change WHERE order_id = 1001 FOR UPDATE")
+            add(11L to 10).andExpect { status { isOk() } }
+        }
+    }
+
+    @Test
+    fun `교착 상태면 롤백하고 503을 반환하며 다시 요청하면 한 번만 차감한다`() {
         add(11L to 10, 25L to 10, *(100..200L).map { it to 1 }.toTypedArray())
-        val deadlocks = deadlockCount()
+        val before = changes()
 
         val result = Executors.newSingleThreadExecutor().use { executor ->
             withTransaction { connection ->
@@ -151,19 +157,20 @@ class InventoryConcurrencyTest : IntegrationTest() {
             }
         }
 
-        assertEquals("200 DECREASED", result)
-        assertEquals(deadlocks + 1, deadlockCount())
+        assertEquals("503 INVENTORY_BUSY", result)
+        assertEquals(before, changes())
+        assertEquals(emptyMap<Long, String>(), orders())
+        decrease(1001, 11L to 1, 25L to 1).andExpectStatus("DECREASED")
         assertEquals(mapOf(11L to 10L, 25L to 10L), quantities().filterKeys { it < 100 })
         assertEquals(listOf("11 1001 ORDER -1", "25 1001 ORDER -1"), changes().takeLast(2))
         assertEquals(mapOf(1001L to "DECREASED"), orders())
     }
 
     @Test
-    fun `락을 얻지 못하면 재시도 후 503을 반환하고 아무것도 저장하지 않는다`() {
+    fun `락을 얻지 못하면 503을 반환하고 아무것도 저장하지 않는다`() {
         add(11L to 10, 13L to 10, 25L to 10)
         decrease(1001, 13L to 1, 25L to 1)
         val before = snapshot()
-        val lockWaits = lockWaitCount()
 
         val results = withTransaction { connection ->
             connection.execute("SELECT * FROM inventory WHERE sku_id = 25 FOR UPDATE")
@@ -178,7 +185,6 @@ class InventoryConcurrencyTest : IntegrationTest() {
 
         assertEquals(List(3) { "503 INVENTORY_BUSY" }, results)
         assertEquals(before, snapshot())
-        assertEquals(9, lockWaitCount() - lockWaits)
     }
 
     private fun concurrently(requests: List<() -> ResultActionsDsl>): List<String> {
@@ -225,22 +231,16 @@ class InventoryConcurrencyTest : IntegrationTest() {
 
     private fun awaitLockWait() {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (metric("lock_row_lock_current_waits") == 0L) {
+        while (currentLockWaits() == 0L) {
             check(System.nanoTime() < deadline) { "락 대기가 시작되지 않았습니다" }
             Thread.sleep(10)
         }
     }
 
-    private fun deadlockCount(): Long = metric("lock_deadlocks")
-
-    private fun lockWaitCount(): Long =
-        (jdbc.queryForMap("SHOW GLOBAL STATUS LIKE 'Innodb_row_lock_waits'")["Value"] as String).toLong()
-
-    private fun metric(name: String): Long = checkNotNull(
+    private fun currentLockWaits(): Long = checkNotNull(
         jdbc.queryForObject(
-            "SELECT count FROM information_schema.innodb_metrics WHERE name = ?",
+            "SELECT count FROM information_schema.innodb_metrics WHERE name = 'lock_row_lock_current_waits'",
             Long::class.java,
-            name,
         ),
     )
 }

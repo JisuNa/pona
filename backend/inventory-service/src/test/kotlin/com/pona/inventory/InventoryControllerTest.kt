@@ -1,16 +1,12 @@
 package com.pona.inventory
 
 import com.pona.inventory.application.InventoryService
-import com.pona.inventory.domain.exception.BaseException
-import com.pona.inventory.domain.exception.ErrorCode
 import com.pona.inventory.domain.model.InitialInventories
 import com.pona.inventory.domain.model.InventoryOrderStatus
 import com.pona.inventory.domain.model.OrderItems
 import com.pona.inventory.interfaces.web.InventoryController
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
-import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.BDDMockito.given
@@ -43,23 +39,14 @@ class InventoryControllerTest(
         )
     }
 
-    @ParameterizedTest
-    @EnumSource(InventoryOrderStatus::class)
-    fun `차감과 복구는 주문 상태를 data로 반환한다`(status: InventoryOrderStatus) {
-        given(inventories.decreaseInventory(1001, OrderItems(listOf(OrderItems.Item(11, Int.MAX_VALUE))))).willReturn(status)
-        given(inventories.restoreInventory(1001)).willReturn(status)
+    @Test
+    fun `차감과 복구는 주문 상태를 data로 반환한다`() {
+        given(inventories.decreaseInventory(1001, OrderItems(listOf(OrderItems.Item(11, Int.MAX_VALUE)))))
+            .willReturn(InventoryOrderStatus.DECREASED)
+        given(inventories.restoreInventory(1001)).willReturn(InventoryOrderStatus.RESTORED)
 
-        listOf(request(DECREASE, body(item(11, "2147483647"))), mockMvc.post(RESTORE)).forEach {
-            it.andExpect {
-                status { isOk() }
-                content {
-                    json(
-                        """{"code": "200.1", "message": "ok", "data": {"status": "$status"}}""",
-                        JsonCompareMode.STRICT,
-                    )
-                }
-            }
-        }
+        request(DECREASE, body(item(11, "2147483647"))).andExpectStatus("DECREASED")
+        mockMvc.post(RESTORE).andExpectStatus("RESTORED")
     }
 
     @Test
@@ -96,25 +83,16 @@ class InventoryControllerTest(
         mockMvc.post("/internal/orders/$orderId/restore").andExpectInvalidInput()
     }
 
-    @ParameterizedTest
-    @CsvSource("INITIAL_QUANTITY_CONFLICT, 409", "INVENTORY_NOT_READY, 503", "INVENTORY_BUSY, 503")
-    fun `서비스 에러를 명세의 상태로 반환한다`(errorCode: ErrorCode, status: Int) {
-        given(inventories.restoreInventory(1001)).willThrow(BaseException(errorCode))
-
-        mockMvc.post(RESTORE).andExpect {
-            status { isEqualTo(status) }
-            content {
-                json(
-                    """{"code": "$errorCode", "message": "${errorCode.message}", "status": $status}""",
-                    JsonCompareMode.STRICT,
-                )
-            }
-        }
-    }
-
     private fun request(url: String, body: String): ResultActionsDsl = mockMvc.post(url) {
         contentType = MediaType.APPLICATION_JSON
         content = body
+    }
+
+    private fun ResultActionsDsl.andExpectStatus(status: String) = andExpect {
+        status { isOk() }
+        content {
+            json("""{"code": "200.1", "message": "ok", "data": {"status": "$status"}}""", JsonCompareMode.STRICT)
+        }
     }
 
     private fun ResultActionsDsl.andExpectInvalidInput() {

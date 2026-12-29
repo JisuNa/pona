@@ -5,84 +5,86 @@ import com.pona.inventory.domain.exception.ErrorCode
 import com.pona.inventory.domain.model.InventoryChange
 import com.pona.inventory.domain.model.OrderItems
 import com.pona.inventory.domain.repository.InventoryRepository
-import org.springframework.dao.DuplicateKeyException
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.queryForObject
+import com.pona.inventory.infrastructure.persistence.entity.InventoryChangeEntity
+import com.pona.inventory.infrastructure.persistence.entity.InventoryEntity
+import com.pona.inventory.infrastructure.persistence.entity.SoldOutOutboxEntity
+import jakarta.persistence.EntityManager
+import jakarta.persistence.LockModeType
 import org.springframework.stereotype.Repository
 
 @Repository
 class InventoryRepositoryAdapter(
-    private val jdbc: JdbcTemplate,
+    private val entityManager: EntityManager,
 ) : InventoryRepository {
-    override fun saveIfAbsent(skuId: Long, quantity: Int): Boolean = try {
-        jdbc.update("INSERT INTO inventory (sku_id, quantity) VALUES (?, ?)", skuId, quantity)
-        true
-    } catch (_: DuplicateKeyException) {
-        false
-    }
+    override fun saveIfAbsent(skuId: Long, quantity: Int): Boolean = entityManager
+        .createNativeQuery("INSERT IGNORE INTO inventory (sku_id, quantity) VALUES (:skuId, :quantity)")
+        .setParameter("skuId", skuId)
+        .setParameter("quantity", quantity)
+        .executeUpdate() == 1
 
-    override fun findInitialQuantity(skuId: Long): Int = checkNotNull(
-        jdbc.queryForObject<Int>(
-            "SELECT quantity_change FROM inventory_change WHERE sku_id = ? AND reason = ? LIMIT 1 FOR SHARE",
-            skuId,
-            InventoryChange.Reason.INITIAL.name,
-        ),
-    )
+    override fun findInitialQuantity(skuId: Long): Int = entityManager
+        .createQuery(
+            "SELECT c FROM InventoryChangeEntity c WHERE c.skuId = :skuId AND c.reason = :reason",
+            InventoryChangeEntity::class.java,
+        )
+        .setParameter("skuId", skuId)
+        .setParameter("reason", InventoryChange.Reason.INITIAL)
+        .setLockMode(LockModeType.PESSIMISTIC_READ)
+        .setMaxResults(1)
+        .singleResult
+        .quantityChange
 
     override fun decreaseAllOrNone(items: List<OrderItems.Item>): Boolean {
-        jdbc.execute("SAVEPOINT before_decrease")
+        entityManager.createNativeQuery("SAVEPOINT before_decrease").executeUpdate()
         val failed = items.firstOrNull { !decrease(it) } ?: return true
         if (!exists(failed.skuId)) throw BaseException(ErrorCode.INVENTORY_NOT_READY)
-        jdbc.execute("ROLLBACK TO SAVEPOINT before_decrease")
+        entityManager.createNativeQuery("ROLLBACK TO SAVEPOINT before_decrease").executeUpdate()
         return false
     }
 
     override fun increase(skuId: Long, quantity: Int) {
-        val updated = jdbc.update("UPDATE inventory SET quantity = quantity + ? WHERE sku_id = ?", quantity, skuId)
+        val updated = entityManager
+            .createQuery("UPDATE InventoryEntity i SET i.quantity = i.quantity + :quantity WHERE i.skuId = :skuId")
+            .setParameter("quantity", quantity.toLong())
+            .setParameter("skuId", skuId)
+            .executeUpdate()
         check(updated == 1) { "SKU ${skuId}의 재고가 없습니다" }
     }
 
-    override fun findOrderChanges(orderId: Long): List<InventoryChange> = jdbc.query(
-        "SELECT sku_id, quantity_change FROM inventory_change WHERE order_id = ? AND reason = ? ORDER BY sku_id",
-        { rs, _ ->
-            InventoryChange(
-                rs.getLong("sku_id"),
-                orderId,
-                InventoryChange.Reason.ORDER,
-                rs.getInt("quantity_change"),
-            )
-        },
-        orderId,
-        InventoryChange.Reason.ORDER.name,
-    )
+    override fun findOrderChanges(orderId: Long): List<InventoryChange> = entityManager
+        .createQuery(
+            "SELECT c FROM InventoryChangeEntity c WHERE c.orderId = :orderId AND c.reason = :reason ORDER BY c.skuId",
+            InventoryChangeEntity::class.java,
+        )
+        .setParameter("orderId", orderId)
+        .setParameter("reason", InventoryChange.Reason.ORDER)
+        .resultList
+        .map { it.toDomain() }
 
     override fun saveChangeAndSoldOut(change: InventoryChange) {
-        jdbc.update(
-            "INSERT INTO inventory_change (sku_id, order_id, reason, quantity_change) VALUES (?, ?, ?, ?)",
-            change.skuId,
-            change.orderId,
-            change.reason.name,
-            change.quantityChange,
-        )
-        jdbc.update(
-            """
-            INSERT INTO sold_out_outbox (sku_id, sold_out)
-            SELECT sku_id, quantity = 0 FROM inventory
-            WHERE sku_id = ? AND 0 IN (quantity, quantity - ?)
-            """,
-            change.skuId,
-            change.quantityChange,
-        )
+        entityManager.persist(InventoryChangeEntity.from(change))
+        val quantity = findQuantity(change.skuId)
+        if (quantity == 0L || quantity == change.quantityChange.toLong()) {
+            entityManager.persist(SoldOutOutboxEntity(change.skuId, quantity == 0L))
+        }
     }
 
-    private fun decrease(item: OrderItems.Item): Boolean = jdbc.update(
-        "UPDATE inventory SET quantity = quantity - ? WHERE sku_id = ? AND quantity >= ?",
-        item.quantity,
-        item.skuId,
-        item.quantity,
-    ) == 1
+    private fun decrease(item: OrderItems.Item): Boolean = entityManager
+        .createQuery(
+            """
+            UPDATE InventoryEntity i SET i.quantity = i.quantity - :quantity
+            WHERE i.skuId = :skuId AND i.quantity >= :quantity
+            """,
+        )
+        .setParameter("quantity", item.quantity.toLong())
+        .setParameter("skuId", item.skuId)
+        .executeUpdate() == 1
 
-    private fun exists(skuId: Long): Boolean = checkNotNull(
-        jdbc.queryForObject<Boolean>("SELECT EXISTS (SELECT 1 FROM inventory WHERE sku_id = ? FOR SHARE)", skuId),
-    )
+    private fun exists(skuId: Long): Boolean =
+        entityManager.find(InventoryEntity::class.java, skuId, LockModeType.PESSIMISTIC_READ) != null
+
+    private fun findQuantity(skuId: Long): Long = entityManager
+        .createQuery("SELECT i.quantity FROM InventoryEntity i WHERE i.skuId = :skuId", Long::class.javaObjectType)
+        .setParameter("skuId", skuId)
+        .singleResult
 }
