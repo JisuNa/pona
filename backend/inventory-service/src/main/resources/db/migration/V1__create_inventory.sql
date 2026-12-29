@@ -20,12 +20,12 @@ CREATE TABLE inventory_order
 
 CREATE TABLE inventory_change
 (
-    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '재고 변경 이력 식별자',
-    sku_id     BIGINT UNSIGNED NOT NULL COMMENT '재고가 바뀐 SKU 식별자',
-    order_id   BIGINT UNSIGNED NULL COMMENT '주문 식별자. 초기 등록이나 관리자 조정이면 NULL',
-    reason     VARCHAR(20) NOT NULL COMMENT '변경 사유(INITIAL: 초기 등록, DEDUCTION: 주문 차감, RESTORE: 주문 만료로 복구, ADJUSTMENT: 관리자 조정)',
-    delta      INT NOT NULL COMMENT '재고 증감량. 늘면 양수, 줄면 음수이며 초기 재고가 없으면 0',
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '재고 변경 일시(UTC)',
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '재고 변경 이력 식별자',
+    sku_id          BIGINT UNSIGNED NOT NULL COMMENT '재고가 바뀐 SKU 식별자',
+    order_id        BIGINT UNSIGNED NULL COMMENT '주문 식별자. 초기 등록이나 관리자 조정이면 NULL',
+    reason          VARCHAR(20) NOT NULL COMMENT '변경 사유(INITIAL: 초기 등록, DEDUCTION: 주문 차감, RESTORE: 주문 만료로 복구, ADJUSTMENT: 관리자 조정)',
+    quantity_change INT NOT NULL COMMENT '늘거나 줄어든 수량(예: 5개 입고면 5, 2개 주문이면 -2). 초기 재고가 0개면 0',
+    created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '재고 변경 일시(UTC)',
     CONSTRAINT pk_inventory_change PRIMARY KEY (id),
     CONSTRAINT uk_inventory_change_order_id_reason_sku_id UNIQUE (order_id, reason, sku_id),
     INDEX idx_inventory_change_sku_id (sku_id),
