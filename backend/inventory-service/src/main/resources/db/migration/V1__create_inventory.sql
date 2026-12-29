@@ -23,7 +23,7 @@ CREATE TABLE inventory_change
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '이력 식별자',
     sku_id          BIGINT UNSIGNED NOT NULL COMMENT 'SKU 식별자',
     order_id        BIGINT UNSIGNED NULL COMMENT '주문 식별자. 주문과 무관하면 NULL',
-    reason          VARCHAR(20) NOT NULL COMMENT '변경 사유(INITIAL: 초기 등록, DEDUCTION: 주문 차감, RESTORE: 만료 복구, ADJUSTMENT: 관리자 조정)',
+    reason          VARCHAR(20) NOT NULL COMMENT '변경 사유(INITIAL: 초기 등록, DEDUCTION: 주문 차감, RESTORE: 만료 복구, ADMIN_CHANGE: 관리자 조정)',
     quantity_change INT NOT NULL COMMENT '재고 증감량',
     created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '변경 일시(UTC)',
     CONSTRAINT pk_inventory_change PRIMARY KEY (id),
