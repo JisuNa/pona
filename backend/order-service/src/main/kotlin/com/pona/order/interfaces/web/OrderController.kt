@@ -33,7 +33,7 @@ class OrderController(
         @RequestBody request: OrderCreateRequest,
     ): SingleResponse<OrderSummaryResponse> {
         requireInput(UUID_FORMAT.matches(idempotencyKey), "$IDEMPOTENCY_KEY_HEADER 헤더는 UUID 형식이어야 합니다")
-        val order = orders.create(memberId, UUID.fromString(idempotencyKey), request.toDomain())
+        val order = orders.add(memberId, UUID.fromString(idempotencyKey), request.toDomain())
         return SingleResponse(OrderSummaryResponse.from(order))
     }
 
@@ -47,7 +47,7 @@ class OrderController(
     ): SingleResponse<PageResponse<OrderListItemResponse>> {
         requireInput(from == null || to == null || from <= to, "from은 to보다 늦을 수 없습니다")
         return SingleResponse(
-            PageResponse.from(orders.findAll(memberId, from, to, PageQuery(page, size))) { OrderListItemResponse.from(it) },
+            PageResponse.from(orders.getAll(memberId, from, to, PageQuery(page, size))) { OrderListItemResponse.from(it) },
         )
     }
 
@@ -56,7 +56,7 @@ class OrderController(
         @RequestHeader(MEMBER_ID_HEADER) memberId: Long,
         @PathVariable orderId: Long,
     ): SingleResponse<OrderDetailResponse> =
-        SingleResponse(OrderDetailResponse.from(orders.findById(memberId, orderId)))
+        SingleResponse(OrderDetailResponse.from(orders.get(memberId, orderId)))
 
     private companion object {
         const val MEMBER_ID_HEADER = "X-Member-Id"
