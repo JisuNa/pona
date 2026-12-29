@@ -20,7 +20,7 @@ class OrderShippingAddressEntity(
         ShippingAddress(recipientName, recipientPhone, postalCode, address, addressDetail)
 
     companion object {
-        fun of(orderId: Long, address: ShippingAddress): OrderShippingAddressEntity = OrderShippingAddressEntity(
+        fun from(orderId: Long, address: ShippingAddress): OrderShippingAddressEntity = OrderShippingAddressEntity(
             orderId,
             address.recipientName,
             address.recipientPhone,

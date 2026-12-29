@@ -77,7 +77,7 @@ class OrderRepositoryAdapter(
         } catch (e: ConstraintViolationException) {
             throw if (e.constraintName?.substringAfterLast('.') == IDEMPOTENCY_KEY_CONSTRAINT) DuplicateOrderException(e) else e
         }
-        entityManager.persist(OrderShippingAddressEntity.of(checkNotNull(entity.id), order.shippingAddress))
+        entityManager.persist(OrderShippingAddressEntity.from(checkNotNull(entity.id), order.shippingAddress))
         return entity.toDomain()
     }
 
