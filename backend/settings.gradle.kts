@@ -5,4 +5,5 @@ plugins {
 rootProject.name = "pona"
 
 include("member-service")
+include("order-service")
 include("product-service")
