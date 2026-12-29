@@ -11,7 +11,7 @@ CREATE TABLE inventory
 CREATE TABLE inventory_order
 (
     order_id BIGINT UNSIGNED NOT NULL COMMENT '주문 식별자',
-    status   VARCHAR(20) NOT NULL COMMENT '처리 상태(DEDUCTED: 차감, REJECTED: 재고 부족, RESTORED: 복구, CANCELLED: 차감 전 취소)',
+    status   VARCHAR(20) NOT NULL COMMENT '처리 상태(DECREASED: 차감, REJECTED: 재고 부족, RESTORED: 복구, CANCELLED: 차감 전 취소)',
     CONSTRAINT pk_inventory_order PRIMARY KEY (order_id)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
@@ -23,7 +23,7 @@ CREATE TABLE inventory_change
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '이력 식별자',
     sku_id          BIGINT UNSIGNED NOT NULL COMMENT 'SKU 식별자',
     order_id        BIGINT UNSIGNED NULL COMMENT '주문 식별자. 주문과 무관하면 NULL',
-    reason          VARCHAR(20) NOT NULL COMMENT '변경 사유(INITIAL: 초기 등록, DEDUCTION: 주문 차감, RESTORE: 만료 복구, ADMIN_CHANGE: 관리자 조정)',
+    reason          VARCHAR(20) NOT NULL COMMENT '변경 사유(INITIAL: 초기 등록, ORDER: 주문 차감, RESTORE: 만료 복구, ADMIN_CHANGE: 관리자 조정)',
     quantity_change INT NOT NULL COMMENT '재고 증감량',
     created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '변경 일시(UTC)',
     CONSTRAINT pk_inventory_change PRIMARY KEY (id),
