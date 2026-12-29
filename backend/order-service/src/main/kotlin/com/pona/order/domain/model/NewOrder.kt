@@ -1,6 +1,7 @@
 package com.pona.order.domain.model
 
 import com.pona.order.domain.exception.requireInput
+import com.pona.order.domain.vo.ShippingAddress
 
 data class NewOrder(
     val items: List<Item>,

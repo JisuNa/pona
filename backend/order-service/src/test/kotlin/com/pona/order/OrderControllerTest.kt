@@ -3,7 +3,6 @@ package com.pona.order
 import com.pona.order.application.OrderService
 import com.pona.order.domain.exception.BaseException
 import com.pona.order.domain.exception.ErrorCode
-import com.pona.order.domain.model.IdempotencyKey
 import com.pona.order.domain.model.NewOrder
 import com.pona.order.domain.model.OrderDetail
 import com.pona.order.domain.model.OrderListItem
@@ -11,7 +10,8 @@ import com.pona.order.domain.model.OrderStatus
 import com.pona.order.domain.model.OrderSummary
 import com.pona.order.domain.model.PageQuery
 import com.pona.order.domain.model.PageResult
-import com.pona.order.domain.model.ShippingAddress
+import com.pona.order.domain.vo.IdempotencyKey
+import com.pona.order.domain.vo.ShippingAddress
 import com.pona.order.infrastructure.config.JacksonConfig
 import com.pona.order.interfaces.web.OrderController
 import org.junit.jupiter.api.Test

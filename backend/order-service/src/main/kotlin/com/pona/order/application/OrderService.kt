@@ -1,12 +1,12 @@
 package com.pona.order.application
 
-import com.pona.order.domain.model.IdempotencyKey
 import com.pona.order.domain.model.NewOrder
 import com.pona.order.domain.model.OrderDetail
 import com.pona.order.domain.model.OrderListItem
 import com.pona.order.domain.model.OrderSummary
 import com.pona.order.domain.model.PageQuery
 import com.pona.order.domain.model.PageResult
+import com.pona.order.domain.vo.IdempotencyKey
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 

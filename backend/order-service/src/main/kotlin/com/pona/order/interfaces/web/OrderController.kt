@@ -2,8 +2,8 @@ package com.pona.order.interfaces.web
 
 import com.pona.order.application.OrderService
 import com.pona.order.domain.exception.requireInput
-import com.pona.order.domain.model.IdempotencyKey
 import com.pona.order.domain.model.PageQuery
+import com.pona.order.domain.vo.IdempotencyKey
 import com.pona.order.interfaces.web.request.OrderCreateRequest
 import com.pona.order.interfaces.web.response.OrderDetailResponse
 import com.pona.order.interfaces.web.response.OrderListItemResponse

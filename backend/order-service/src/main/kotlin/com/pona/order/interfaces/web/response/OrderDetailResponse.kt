@@ -2,7 +2,7 @@ package com.pona.order.interfaces.web.response
 
 import com.pona.order.domain.model.OrderDetail
 import com.pona.order.domain.model.OrderStatus
-import com.pona.order.domain.model.ShippingAddress
+import com.pona.order.domain.vo.ShippingAddress
 import java.time.Instant
 
 data class OrderDetailResponse(

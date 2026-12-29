@@ -1,7 +1,7 @@
 package com.pona.order.interfaces.web.request
 
 import com.pona.order.domain.model.NewOrder
-import com.pona.order.domain.model.ShippingAddress
+import com.pona.order.domain.vo.ShippingAddress
 
 data class OrderCreateRequest(
     val items: List<Item>,

@@ -1,4 +1,4 @@
-package com.pona.order.domain.model
+package com.pona.order.domain.vo
 
 import com.pona.order.domain.exception.requireInput
 import java.util.UUID
