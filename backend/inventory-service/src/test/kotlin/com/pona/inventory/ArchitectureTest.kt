@@ -26,20 +26,18 @@ class ArchitectureTest {
 
     @Test
     fun `application은 interfaces와 infrastructure에 의존하지 않는다`() =
-        forbid("application", "interfaces", "infrastructure", allowEmpty = true)
+        forbid("application", "interfaces", "infrastructure")
 
     @Test
     fun `interfaces는 infrastructure에 의존하지 않는다`() = forbid("interfaces", "infrastructure")
 
     @Test
-    fun `infrastructure는 interfaces에 의존하지 않는다`() =
-        forbid("infrastructure", "interfaces", allowEmpty = true)
+    fun `infrastructure는 interfaces에 의존하지 않는다`() = forbid("infrastructure", "interfaces")
 
-    private fun forbid(from: String, vararg to: String, allowEmpty: Boolean = false) {
+    private fun forbid(from: String, vararg to: String) {
         noClasses().that().resideInAPackage("com.pona.inventory.$from..")
             .should().dependOnClassesThat()
             .resideInAnyPackage(*to.map { "com.pona.inventory.$it.." }.toTypedArray())
-            .allowEmptyShould(allowEmpty)
             .check(
                 ClassFileImporter()
                     .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

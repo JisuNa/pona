@@ -3,6 +3,7 @@ package com.pona.inventory.interfaces.web
 import com.pona.inventory.domain.exception.BaseException
 import com.pona.inventory.domain.exception.ErrorCode
 import com.pona.inventory.interfaces.web.response.ErrorResponse
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -16,9 +17,15 @@ class InventoryExceptionHandler {
     fun handle(e: BaseException): ResponseEntity<ErrorResponse> {
         val status = when (e.errorCode) {
             ErrorCode.INVALID_INPUT -> HttpStatus.BAD_REQUEST
+            ErrorCode.INITIAL_QUANTITY_CONFLICT -> HttpStatus.CONFLICT
+            ErrorCode.INVENTORY_NOT_READY, ErrorCode.INVENTORY_BUSY -> HttpStatus.SERVICE_UNAVAILABLE
         }
         return ResponseEntity.status(status).body(ErrorResponse(e.errorCode.name, e.message, status.value()))
     }
+
+    @ExceptionHandler
+    fun handle(e: PessimisticLockingFailureException): ResponseEntity<ErrorResponse> =
+        handle(BaseException(ErrorCode.INVENTORY_BUSY))
 
     @ExceptionHandler
     fun handle(e: MethodArgumentTypeMismatchException): ResponseEntity<ErrorResponse> {
