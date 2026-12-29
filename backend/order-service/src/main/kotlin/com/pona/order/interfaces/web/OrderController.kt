@@ -2,6 +2,7 @@ package com.pona.order.interfaces.web
 
 import com.pona.order.application.OrderService
 import com.pona.order.domain.exception.requireInput
+import com.pona.order.domain.model.IdempotencyKey
 import com.pona.order.domain.model.PageQuery
 import com.pona.order.interfaces.web.request.OrderCreateRequest
 import com.pona.order.interfaces.web.response.OrderDetailResponse
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
-import java.util.UUID
 
 @RestController
 @RequestMapping("/orders")
@@ -32,8 +32,7 @@ class OrderController(
         @RequestHeader(IDEMPOTENCY_KEY_HEADER) idempotencyKey: String,
         @RequestBody request: OrderCreateRequest,
     ): SingleResponse<OrderSummaryResponse> {
-        requireInput(UUID_FORMAT.matches(idempotencyKey), "$IDEMPOTENCY_KEY_HEADER 헤더는 UUID 형식이어야 합니다")
-        val order = orders.addOrder(memberId, UUID.fromString(idempotencyKey), request.toDomain())
+        val order = orders.addOrder(memberId, IdempotencyKey.of(idempotencyKey), request.toDomain())
         return SingleResponse(OrderSummaryResponse.from(order))
     }
 
@@ -61,6 +60,5 @@ class OrderController(
     private companion object {
         const val MEMBER_ID_HEADER = "X-Member-Id"
         const val IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
-        val UUID_FORMAT = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
     }
 }

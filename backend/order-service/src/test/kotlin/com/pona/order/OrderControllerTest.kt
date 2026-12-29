@@ -3,6 +3,7 @@ package com.pona.order
 import com.pona.order.application.OrderService
 import com.pona.order.domain.exception.BaseException
 import com.pona.order.domain.exception.ErrorCode
+import com.pona.order.domain.model.IdempotencyKey
 import com.pona.order.domain.model.NewOrder
 import com.pona.order.domain.model.OrderDetail
 import com.pona.order.domain.model.OrderListItem
@@ -32,7 +33,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import java.time.Instant
 import java.time.LocalDate
-import java.util.UUID
 
 @WebMvcTest(OrderController::class)
 @Import(JacksonConfig::class)
@@ -150,7 +150,7 @@ class OrderControllerTest(
         "Idempotency-Key, 1-1-1-1-1",
     )
     fun `주문 생성 헤더가 없거나 형식이 틀리면 400을 반환한다`(name: String, value: String?) {
-        val headers = mapOf("X-Member-Id" to "1", "Idempotency-Key" to KEY.toString()) + (name to value)
+        val headers = mapOf("X-Member-Id" to "1", "Idempotency-Key" to KEY.value.toString()) + (name to value)
         mockMvc.post("/orders") {
             headers.forEach { (key, headerValue) -> headerValue?.let { header(key, it) } }
             contentType = MediaType.APPLICATION_JSON
@@ -205,7 +205,7 @@ class OrderControllerTest(
 
     private fun create(body: String, type: MediaType = MediaType.APPLICATION_JSON): ResultActionsDsl = mockMvc.post("/orders") {
         header("X-Member-Id", "1")
-        header("Idempotency-Key", KEY.toString())
+        header("Idempotency-Key", KEY.value.toString())
         contentType = type
         content = body
     }
@@ -224,7 +224,7 @@ class OrderControllerTest(
     }
 
     companion object {
-        private val KEY = UUID.fromString("0b9f7c1e-5d0a-4c55-9d2b-3f1a2b3c4d5e")
+        private val KEY = IdempotencyKey.of("0b9f7c1e-5d0a-4c55-9d2b-3f1a2b3c4d5e")
         private val SUMMARY = OrderSummary(
             10,
             OrderStatus.PENDING_PAYMENT,
