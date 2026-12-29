@@ -169,6 +169,8 @@ class OrderControllerTest(
         strings = [
             "from=2026-12-02&to=2026-12-01",
             "from=20261201",
+            "from=0999-12-31",
+            "to=+10000-01-01",
             "to=2026-02-30",
             "page=-1",
             "size=0",

@@ -18,6 +18,7 @@ import com.pona.order.domain.vo.IdempotencyKey
 import org.springframework.stereotype.Service
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Service
 class OrderService(
@@ -41,14 +42,29 @@ class OrderService(
         return saved.copy(status = status)
     }
 
-    fun getOrders(memberId: Long, from: LocalDate?, to: LocalDate?, query: PageQuery): PageResult<OrderListItem> =
-        TODO("주문 목록 조회 미구현")
+    fun getOrders(memberId: Long, from: LocalDate?, to: LocalDate?, query: PageQuery): PageResult<OrderListItem> {
+        val result = orders.findAll(
+            memberId,
+            from?.atStartOfDay(ORDER_DATE_ZONE)?.toInstant(),
+            to?.plusDays(1)?.atStartOfDay(ORDER_DATE_ZONE)?.toInstant(),
+            query,
+        )
+        val now = Instant.now()
+        return result.copy(items = result.items.map { it.copy(summary = it.summary.asOf(now)) })
+    }
 
-    fun getOrder(memberId: Long, orderId: Long): OrderDetail = TODO("주문 상세 조회 미구현")
+    fun getOrder(memberId: Long, orderId: Long): OrderDetail {
+        val order = orders.findById(memberId, orderId) ?: throw BaseException(ErrorCode.ORDER_NOT_FOUND)
+        return order.copy(summary = order.summary.asOf(Instant.now()))
+    }
 
     private fun getExistingOrder(memberId: Long, idempotencyKey: IdempotencyKey, order: NewOrder): OrderSummary? {
         val existing = orders.findByIdempotencyKey(memberId, idempotencyKey) ?: return null
         if (!order.hasSameContent(existing)) throw BaseException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT)
         return existing.summary.asOf(Instant.now())
+    }
+
+    private companion object {
+        val ORDER_DATE_ZONE: ZoneId = ZoneId.of("Asia/Seoul")
     }
 }

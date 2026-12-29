@@ -44,6 +44,7 @@ class OrderController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): SingleResponse<PageResponse<OrderListItemResponse>> {
+        requireInput(listOfNotNull(from, to).all { it.year in MIN_YEAR..MAX_YEAR }, "주문일은 1000~9999년이어야 합니다")
         requireInput(from == null || to == null || from <= to, "from은 to보다 늦을 수 없습니다")
         return SingleResponse(
             PageResponse.from(orders.getOrders(memberId, from, to, PageQuery(page, size))) { OrderListItemResponse.from(it) },
@@ -60,5 +61,7 @@ class OrderController(
     private companion object {
         const val MEMBER_ID_HEADER = "X-Member-Id"
         const val IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
+        const val MIN_YEAR = 1000
+        const val MAX_YEAR = 9999
     }
 }
