@@ -27,7 +27,7 @@ class OrderController(
     private val orders: OrderService,
 ) {
     @PostMapping
-    fun create(
+    fun addOrder(
         @RequestHeader(MEMBER_ID_HEADER) memberId: Long,
         @RequestHeader(IDEMPOTENCY_KEY_HEADER) idempotencyKey: String,
         @RequestBody request: OrderCreateRequest,
@@ -38,7 +38,7 @@ class OrderController(
     }
 
     @GetMapping
-    fun list(
+    fun getOrders(
         @RequestHeader(MEMBER_ID_HEADER) memberId: Long,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate?,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate?,
@@ -52,7 +52,7 @@ class OrderController(
     }
 
     @GetMapping("/{orderId}")
-    fun detail(
+    fun getOrder(
         @RequestHeader(MEMBER_ID_HEADER) memberId: Long,
         @PathVariable orderId: Long,
     ): SingleResponse<OrderDetailResponse> =
