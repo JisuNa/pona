@@ -11,6 +11,7 @@ import com.pona.order.domain.model.OrderSummary
 import com.pona.order.domain.model.PageQuery
 import com.pona.order.domain.model.PageResult
 import com.pona.order.domain.vo.IdempotencyKey
+import com.pona.order.domain.vo.SelectedOption
 import com.pona.order.domain.vo.ShippingAddress
 import com.pona.order.infrastructure.config.JacksonConfig
 import com.pona.order.interfaces.web.OrderController
@@ -94,7 +95,7 @@ class OrderControllerTest(
     @Test
     fun `주문 상세를 조회하면 주문 상품과 배송지를 함께 반환한다`() {
         val item = OrderDetail.Item(
-            42, 7, "쿠션", "https://cdn.pona.com/7.png", 3, "포나", listOf(OrderDetail.SelectedOption("색상", "01호")), 18000, 2,
+            42, 7, "쿠션", "https://cdn.pona.com/7.png", 3, "포나", listOf(SelectedOption("색상", "01호")), 18000, 2,
         )
         val address = ShippingAddress("홍길동", "010-0000-0000", "04524", "서울특별시 중구 세종대로 110", "1층")
         given(orders.getOrder(1, 10)).willReturn(OrderDetail(SUMMARY, listOf(item), address))

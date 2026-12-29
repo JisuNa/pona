@@ -12,6 +12,10 @@ data class NewOrder(
         requireInput(items.distinctBy { it.skuId }.size == items.size, "같은 SKU를 중복해서 주문할 수 없습니다")
     }
 
+    fun hasSameContent(existing: OrderDetail): Boolean =
+        shippingAddress == existing.shippingAddress &&
+            items.toSet() == existing.items.map { Item(it.skuId, it.quantity, it.unitPrice) }.toSet()
+
     data class Item(
         val skuId: Long,
         val quantity: Int,

@@ -1,5 +1,6 @@
 package com.pona.order.domain.model
 
+import com.pona.order.domain.vo.SelectedOption
 import com.pona.order.domain.vo.ShippingAddress
 
 data class OrderDetail(
@@ -17,10 +18,5 @@ data class OrderDetail(
         val selectedOptions: List<SelectedOption>,
         val unitPrice: Long,
         val quantity: Int,
-    )
-
-    data class SelectedOption(
-        val name: String,
-        val value: String,
     )
 }
