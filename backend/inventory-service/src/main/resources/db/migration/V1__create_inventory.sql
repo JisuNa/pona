@@ -24,7 +24,7 @@ CREATE TABLE inventory_change
     sku_id          BIGINT UNSIGNED NOT NULL COMMENT '재고가 바뀐 SKU 식별자',
     order_id        BIGINT UNSIGNED NULL COMMENT '주문 식별자. 초기 등록이나 관리자 조정이면 NULL',
     reason          VARCHAR(20) NOT NULL COMMENT '변경 사유(INITIAL: 초기 등록, DEDUCTION: 주문 차감, RESTORE: 주문 만료로 복구, ADJUSTMENT: 관리자 조정)',
-    quantity_change INT NOT NULL COMMENT '수량 증감량',
+    quantity_change INT NOT NULL COMMENT '재고 증감량',
     created_at      DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '재고 변경 일시(UTC)',
     CONSTRAINT pk_inventory_change PRIMARY KEY (id),
     CONSTRAINT uk_inventory_change_order_id_reason_sku_id UNIQUE (order_id, reason, sku_id),
