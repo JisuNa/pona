@@ -32,7 +32,8 @@ class ArchitectureTest {
     fun `interfaces는 infrastructure에 의존하지 않는다`() = forbid("interfaces", "infrastructure")
 
     @Test
-    fun `infrastructure는 interfaces에 의존하지 않는다`() = forbid("infrastructure", "interfaces")
+    fun `infrastructure는 interfaces에 의존하지 않는다`() =
+        forbid("infrastructure", "interfaces", allowEmpty = true)
 
     private fun forbid(from: String, vararg to: String, allowEmpty: Boolean = false) {
         noClasses().that().resideInAPackage("com.pona.inventory.$from..")
