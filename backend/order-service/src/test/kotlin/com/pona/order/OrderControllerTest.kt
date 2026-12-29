@@ -146,6 +146,9 @@ class OrderControllerTest(
     @CsvSource(
         "X-Member-Id,",
         "X-Member-Id, abc",
+        "X-Member-Id, 0x1",
+        "X-Member-Id, 0",
+        "X-Member-Id, -1",
         "Idempotency-Key,",
         "Idempotency-Key, abc",
         "Idempotency-Key, 1-1-1-1-1",
@@ -157,6 +160,13 @@ class OrderControllerTest(
             contentType = MediaType.APPLICATION_JSON
             content = body()
         }.andExpectInvalidInput()
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["0x1", "0", "-1"])
+    fun `목록과 상세 조회의 회원 ID가 1 이상의 10진수가 아니면 400을 반환한다`(memberId: String) {
+        list("", memberId).andExpectInvalidInput()
+        detail("10", memberId).andExpectInvalidInput()
     }
 
     @Test
@@ -172,19 +182,26 @@ class OrderControllerTest(
             "from=0999-12-31",
             "to=+10000-01-01",
             "to=2026-02-30",
+            "from=2026-12-01Z",
+            "from=2026-12-01-07:00",
+            "to=2026-12-01Z",
+            "to=2026-12-01-07:00",
             "page=-1",
             "size=0",
             "size=101",
             "page=2147483647&size=2",
+            "page=0x10",
+            "size=0x10",
         ],
     )
     fun `목록 조건이 올바르지 않으면 400을 반환한다`(query: String) {
         list(query).andExpectInvalidInput()
     }
 
-    @Test
-    fun `주문 식별자가 숫자가 아니면 400을 반환한다`() {
-        detail("abc").andExpectInvalidInput()
+    @ParameterizedTest
+    @ValueSource(strings = ["abc", "0x10"])
+    fun `주문 식별자가 10진수가 아니면 400을 반환한다`(orderId: String) {
+        detail(orderId).andExpectInvalidInput()
     }
 
     @ParameterizedTest
@@ -213,9 +230,11 @@ class OrderControllerTest(
         content = body
     }
 
-    private fun list(query: String): ResultActionsDsl = mockMvc.get("/orders?$query") { header("X-Member-Id", "1") }
+    private fun list(query: String, memberId: String = "1"): ResultActionsDsl =
+        mockMvc.get("/orders?$query") { header("X-Member-Id", memberId) }
 
-    private fun detail(orderId: String): ResultActionsDsl = mockMvc.get("/orders/$orderId") { header("X-Member-Id", "1") }
+    private fun detail(orderId: String, memberId: String = "1"): ResultActionsDsl =
+        mockMvc.get("/orders/$orderId") { header("X-Member-Id", memberId) }
 
     private fun ResultActionsDsl.andExpectInvalidInput() {
         andExpect {
@@ -261,11 +280,18 @@ class OrderControllerTest(
             body(items = (1..101).joinToString { item(it) }),
             body(items = "${item()}, ${item()}"),
             body(items = """{"skuId": 42, "expectedUnitPrice": 18000}"""),
+            body(items = item(skuId = 0)),
+            body(items = item(skuId = -1)),
             body(items = item(quantity = "0")),
             body(items = item(quantity = "1.5")),
             body(items = item(price = "0")),
             body(address = address(name = " ")),
             body(address = address(name = "가".repeat(51))),
+            body(address = address(name = "\\uD800")),
+            body(address = address(phone = "\\uD800")),
+            body(address = address(postalCode = "\\uD800")),
+            body(address = address(address = "\\uD800")),
+            body(address = address(detail = "\"\\uD800\"")),
             body(address = address(phone = "0".repeat(31))),
             body(address = address(postalCode = "0".repeat(21))),
             body(address = address(address = "가".repeat(256))),

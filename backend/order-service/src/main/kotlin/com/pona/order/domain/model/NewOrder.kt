@@ -22,6 +22,7 @@ data class NewOrder(
         val expectedUnitPrice: Long,
     ) {
         init {
+            requireInput(skuId >= 1, "SKU ID는 1 이상이어야 합니다")
             requireInput(quantity >= 1, "수량은 1 이상이어야 합니다")
             requireInput(expectedUnitPrice >= 1, "가격은 1 이상이어야 합니다")
         }
