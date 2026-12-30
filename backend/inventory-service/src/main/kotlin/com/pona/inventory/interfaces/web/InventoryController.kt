@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/internal")
 class InventoryController(
-    private val inventories: InventoryService,
+    private val inventoryService: InventoryService,
 ) {
     @PostMapping("/inventories")
     fun addInventories(@RequestBody request: InventoryAddRequest): BaseResponse {
-        inventories.addInventories(request.toDomain())
+        inventoryService.addInventories(request.toDomain())
         return BaseResponse(SuccessCode.OK)
     }
 
@@ -31,13 +31,13 @@ class InventoryController(
         @RequestBody request: InventoryDecreaseRequest,
     ): SingleResponse<InventoryOrderResponse> {
         requireOrderId(orderId)
-        return SingleResponse(InventoryOrderResponse(inventories.decreaseInventory(orderId, request.toDomain())))
+        return SingleResponse(InventoryOrderResponse(inventoryService.decreaseInventory(orderId, request.toDomain())))
     }
 
     @PostMapping("/orders/{orderId}/restore")
     fun restoreInventory(@PathVariable orderId: Long): SingleResponse<InventoryOrderResponse> {
         requireOrderId(orderId)
-        return SingleResponse(InventoryOrderResponse(inventories.restoreInventory(orderId)))
+        return SingleResponse(InventoryOrderResponse(inventoryService.restoreInventory(orderId)))
     }
 
     private fun requireOrderId(orderId: Long) = requireInput(orderId >= 1, "주문 ID는 1 이상이어야 합니다")

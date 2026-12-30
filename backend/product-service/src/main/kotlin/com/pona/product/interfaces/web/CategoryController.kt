@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 class CategoryController(
-    private val categories: CategoryService,
+    private val categoryService: CategoryService,
 ) {
     @GetMapping("/categories")
-    fun tree(): SingleResponse<CategoryListResponse> = SingleResponse(CategoryListResponse.from(categories.findTree()))
+    fun getCategories(): SingleResponse<CategoryListResponse> = SingleResponse(CategoryListResponse.from(categoryService.getCategories()))
 }

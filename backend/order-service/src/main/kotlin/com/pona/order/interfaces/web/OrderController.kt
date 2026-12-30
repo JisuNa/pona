@@ -24,7 +24,7 @@ import java.time.LocalDate
 @RestController
 @RequestMapping("/orders")
 class OrderController(
-    private val orders: OrderService,
+    private val orderService: OrderService,
 ) {
     @PostMapping
     fun addOrder(
@@ -33,7 +33,7 @@ class OrderController(
         @RequestBody request: OrderCreateRequest,
     ): SingleResponse<OrderSummaryResponse> {
         requireMemberId(memberId)
-        val order = orders.addOrder(memberId, IdempotencyKey.of(idempotencyKey), request.toDomain())
+        val order = orderService.addOrder(memberId, IdempotencyKey.of(idempotencyKey), request.toDomain())
         return SingleResponse(OrderSummaryResponse.from(order))
     }
 
@@ -49,7 +49,7 @@ class OrderController(
         requireInput(listOfNotNull(from, to).all { it.year in MIN_YEAR..MAX_YEAR }, "주문일은 1000~9999년이어야 합니다")
         requireInput(from == null || to == null || from <= to, "from은 to보다 늦을 수 없습니다")
         return SingleResponse(
-            PageResponse.from(orders.getOrders(memberId, from, to, PageQuery(page, size))) { OrderListItemResponse.from(it) },
+            PageResponse.from(orderService.getOrders(memberId, from, to, PageQuery(page, size))) { OrderListItemResponse.from(it) },
         )
     }
 
@@ -59,7 +59,7 @@ class OrderController(
         @PathVariable orderId: Long,
     ): SingleResponse<OrderDetailResponse> {
         requireMemberId(memberId)
-        return SingleResponse(OrderDetailResponse.from(orders.getOrder(memberId, orderId)))
+        return SingleResponse(OrderDetailResponse.from(orderService.getOrder(memberId, orderId)))
     }
 
     private fun requireMemberId(memberId: Long) =

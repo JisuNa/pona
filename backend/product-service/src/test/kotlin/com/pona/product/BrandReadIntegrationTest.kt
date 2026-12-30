@@ -19,16 +19,16 @@ import org.testcontainers.mysql.MySQLContainer
 @Testcontainers
 class BrandReadIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
 ) {
     @BeforeEach
     fun setUp() {
-        jdbc.update("DELETE FROM brands")
+        jdbcTemplate.update("DELETE FROM brands")
     }
 
     @Test
     fun `인증 없이 브랜드를 이름 오름차순으로 조회한다`() {
-        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '다온', '설명'), (2, '가온', '설명'), (3, '나온', '설명')")
+        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (1, '다온', '설명'), (2, '가온', '설명'), (3, '나온', '설명')")
         mockMvc.get("/brands").andExpect {
             status { isOk() }
             jsonPath("$.code") { value("200.1") }

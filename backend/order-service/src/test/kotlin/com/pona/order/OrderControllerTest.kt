@@ -41,7 +41,7 @@ class OrderControllerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
     @MockitoBean
-    private lateinit var orders: OrderService
+    private lateinit var orderService: OrderService
 
     @Test
     fun `주문을 생성하면 앞뒤 공백을 없앤 값을 전달하고 주문 요약을 반환한다`() {
@@ -49,7 +49,7 @@ class OrderControllerTest(
             listOf(NewOrder.Item(42, 2, 18000)),
             ShippingAddress("홍길동", "010-0000-0000", "04524", "서울특별시 중구 세종대로 110", null),
         )
-        given(orders.addOrder(1, KEY, order)).willReturn(SUMMARY)
+        given(orderService.addOrder(1, KEY, order)).willReturn(SUMMARY)
 
         create(body(address = address(name = " 홍길동 ", detail = "\" \""))).andExpect {
             status { isOk() }
@@ -60,7 +60,7 @@ class OrderControllerTest(
     @Test
     fun `주문 목록을 기간과 페이지로 조회한다`() {
         val query = PageQuery(1, 2)
-        given(orders.getOrders(1, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), query))
+        given(orderService.getOrders(1, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), query))
             .willReturn(PageResult(listOf(OrderListItem(SUMMARY, "쿠션", null, 3)), query, 3))
 
         list("from=2026-12-01&to=2026-12-01&page=1&size=2").andExpect {
@@ -83,7 +83,7 @@ class OrderControllerTest(
     @Test
     fun `목록 조건을 생략하면 기간 제한 없이 첫 페이지 20개를 조회한다`() {
         val query = PageQuery(0, 20)
-        given(orders.getOrders(1, null, null, query)).willReturn(PageResult(emptyList(), query, 0))
+        given(orderService.getOrders(1, null, null, query)).willReturn(PageResult(emptyList(), query, 0))
 
         list("").andExpect {
             status { isOk() }
@@ -98,7 +98,7 @@ class OrderControllerTest(
             42, 7, "쿠션", "https://cdn.pona.com/7.png", 3, "포나", listOf(SelectedOption("색상", "01호")), 18000, 2,
         )
         val address = ShippingAddress("홍길동", "010-0000-0000", "04524", "서울특별시 중구 세종대로 110", "1층")
-        given(orders.getOrder(1, 10)).willReturn(OrderDetail(SUMMARY, listOf(item), address))
+        given(orderService.getOrder(1, 10)).willReturn(OrderDetail(SUMMARY, listOf(item), address))
 
         detail("10").andExpect {
             status { isOk() }
@@ -137,7 +137,7 @@ class OrderControllerTest(
             (1..100L).map { NewOrder.Item(it, 2, 18000) },
             ShippingAddress("😀".repeat(50), "0".repeat(30), "1".repeat(20), "가".repeat(255), "나".repeat(255)),
         )
-        given(orders.addOrder(1, KEY, order)).willReturn(SUMMARY)
+        given(orderService.addOrder(1, KEY, order)).willReturn(SUMMARY)
 
         create(body((1..100).joinToString { item(it) }, address)).andExpect { status { isOk() } }
     }
@@ -213,7 +213,7 @@ class OrderControllerTest(
         "PRODUCT_UNAVAILABLE, 503",
     )
     fun `서비스 에러를 명세의 상태로 반환한다`(errorCode: ErrorCode, status: Int) {
-        given(orders.getOrder(1, 10)).willThrow(BaseException(errorCode))
+        given(orderService.getOrder(1, 10)).willThrow(BaseException(errorCode))
 
         detail("10").andExpect {
             status { isEqualTo(status) }
@@ -242,7 +242,7 @@ class OrderControllerTest(
             jsonPath("$.code") { value("INVALID_INPUT") }
             jsonPath("$.status") { value(400) }
         }
-        verifyNoInteractions(orders)
+        verifyNoInteractions(orderService)
     }
 
     companion object {

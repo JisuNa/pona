@@ -22,26 +22,26 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/admin/skus")
 class ProductSkuAdminController(
-    private val skus: ProductSkuAdminService,
+    private val productSkuAdminService: ProductSkuAdminService,
 ) {
     @GetMapping
-    fun list(
+    fun getSkuStocks(
         @RequestParam productId: Long?,
         @RequestParam keyword: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): SingleResponse<PageResponse<ProductSkuStockResponse>> =
-        SingleResponse(PageResponse.from(skus.findStocks(productId, keyword, page, size)) { ProductSkuStockResponse.from(it) })
+        SingleResponse(PageResponse.from(productSkuAdminService.getSkuStocks(productId, keyword, page, size)) { ProductSkuStockResponse.from(it) })
 
     @PatchMapping("/{skuId}")
-    fun update(@PathVariable skuId: Long, @RequestBody request: ProductSkuUpdateRequest): SingleResponse<IdResponse> {
-        skus.updateInfo(skuId, request.toDomain())
+    fun updateSku(@PathVariable skuId: Long, @RequestBody request: ProductSkuUpdateRequest): SingleResponse<IdResponse> {
+        productSkuAdminService.updateSku(skuId, request.toDomain())
         return SingleResponse(IdResponse(skuId))
     }
 
     @PutMapping("/{skuId}/status")
-    fun updateStatus(@PathVariable skuId: Long, @RequestBody request: ProductSkuStatusRequest): SingleResponse<IdResponse> {
-        skus.updateStatus(skuId, request.status)
+    fun updateSkuStatus(@PathVariable skuId: Long, @RequestBody request: ProductSkuStatusRequest): SingleResponse<IdResponse> {
+        productSkuAdminService.updateSkuStatus(skuId, request.status)
         return SingleResponse(IdResponse(skuId))
     }
 
@@ -50,5 +50,5 @@ class ProductSkuAdminController(
         @PathVariable skuId: Long,
         @RequestBody request: StockAdjustmentRequest,
     ): SingleResponse<StockAdjustmentResponse> =
-        SingleResponse(StockAdjustmentResponse(skuId, skus.adjustStock(skuId, request.delta)))
+        SingleResponse(StockAdjustmentResponse(skuId, productSkuAdminService.adjustStock(skuId, request.delta)))
 }

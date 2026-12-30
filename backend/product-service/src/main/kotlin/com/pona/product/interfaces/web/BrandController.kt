@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 class BrandController(
-    private val brands: BrandService,
+    private val brandService: BrandService,
 ) {
     @GetMapping("/brands")
-    fun list(): SingleResponse<BrandListResponse> = SingleResponse(BrandListResponse.from(brands.findAll()))
+    fun getBrands(): SingleResponse<BrandListResponse> = SingleResponse(BrandListResponse.from(brandService.getBrands()))
 }

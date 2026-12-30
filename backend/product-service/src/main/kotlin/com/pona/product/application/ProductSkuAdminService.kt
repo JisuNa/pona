@@ -16,16 +16,16 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ProductSkuAdminService(
-    private val skus: ProductSkuRepository,
-    private val products: ProductRepository,
+    private val productSkuRepository: ProductSkuRepository,
+    private val productRepository: ProductRepository,
 ) {
     @Transactional(readOnly = true)
-    fun findStocks(productId: Long?, keyword: String?, page: Int, size: Int): PageResult<ProductSkuStock> =
-        skus.findStocks(productId, keyword?.trim()?.ifEmpty { null }, PageQuery(page, size))
+    fun getSkuStocks(productId: Long?, keyword: String?, page: Int, size: Int): PageResult<ProductSkuStock> =
+        productSkuRepository.findStocks(productId, keyword?.trim()?.ifEmpty { null }, PageQuery(page, size))
 
     @Transactional
-    fun create(productId: Long, sku: NewProductSku, optionValueIds: List<Long>): Long {
-        val product = products.findById(productId) ?: throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
+    fun addSku(productId: Long, sku: NewProductSku, optionValueIds: List<Long>): Long {
+        val product = productRepository.findById(productId) ?: throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
         val valueIdsByGroupId = product.optionGroups
             .flatMap { group -> group.values.filter { it.id in optionValueIds }.map { group.id to it.id } }
             .toMap()
@@ -33,24 +33,24 @@ class ProductSkuAdminService(
             optionValueIds.size == product.optionGroups.size && valueIdsByGroupId.size == product.optionGroups.size,
             "상품의 옵션 종류마다 옵션값을 하나씩 골라야 합니다",
         )
-        return skus.create(productId, sku, valueIdsByGroupId)
+        return productSkuRepository.create(productId, sku, valueIdsByGroupId)
     }
 
     @Transactional
-    fun updateInfo(id: Long, info: ProductSkuInfo) {
-        if (!skus.updateInfo(id, info)) throw BaseException(ErrorCode.SKU_NOT_FOUND)
+    fun updateSku(id: Long, info: ProductSkuInfo) {
+        if (!productSkuRepository.updateInfo(id, info)) throw BaseException(ErrorCode.SKU_NOT_FOUND)
     }
 
     @Transactional
-    fun updateStatus(id: Long, status: ProductSkuStatus) {
-        if (!skus.updateStatus(id, status)) throw BaseException(ErrorCode.SKU_NOT_FOUND)
+    fun updateSkuStatus(id: Long, status: ProductSkuStatus) {
+        if (!productSkuRepository.updateStatus(id, status)) throw BaseException(ErrorCode.SKU_NOT_FOUND)
     }
 
     @Transactional
     fun adjustStock(id: Long, delta: Int): Int {
         requireInput(delta != 0, "재고 증감량은 0이 아니어야 합니다")
-        val adjusted = skus.adjustStock(id, delta)
-        val stock = skus.findStock(id) ?: throw BaseException(ErrorCode.SKU_NOT_FOUND)
+        val adjusted = productSkuRepository.adjustStock(id, delta)
+        val stock = productSkuRepository.findStock(id) ?: throw BaseException(ErrorCode.SKU_NOT_FOUND)
         if (!adjusted) {
             throw BaseException(if (delta < 0) ErrorCode.INSUFFICIENT_STOCK else ErrorCode.STOCK_LIMIT_EXCEEDED)
         }

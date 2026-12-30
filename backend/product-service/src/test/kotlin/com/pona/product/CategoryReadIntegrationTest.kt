@@ -19,16 +19,16 @@ import org.testcontainers.mysql.MySQLContainer
 @Testcontainers
 class CategoryReadIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
 ) {
     @BeforeEach
     fun setUp() {
-        jdbc.update("DELETE FROM categories ORDER BY id DESC")
+        jdbcTemplate.update("DELETE FROM categories ORDER BY id DESC")
     }
 
     @Test
     fun `카테고리를 3단계 트리로 표시 순서와 식별자 순서대로 조회한다`() {
-        jdbc.update(
+        jdbcTemplate.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
             VALUES (1, NULL, '여성', 1), (2, NULL, '남성', 0), (3, NULL, '아동', 1),

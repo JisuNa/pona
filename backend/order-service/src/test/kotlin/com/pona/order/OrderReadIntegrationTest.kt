@@ -26,12 +26,12 @@ import org.testcontainers.mysql.MySQLContainer
 @MockitoBean(types = [OrderStockScheduler::class])
 class OrderReadIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
 ) {
     @BeforeEach
     fun setUp() {
-        listOf("order_shipping_address", "order_item", "`order`").forEach { jdbc.update("DELETE FROM $it") }
-        jdbc.update(
+        listOf("order_shipping_address", "order_item", "`order`").forEach { jdbcTemplate.update("DELETE FROM $it") }
+        jdbcTemplate.update(
             """
             INSERT INTO `order` (id, member_id, idempotency_key, total_amount, status, payment_expires_at, created_at)
             VALUES (1, 1, 'key-1', 1000, 'PAID', '2026-11-30 15:14:59.999999', '2026-11-30 14:59:59.999999'),
@@ -41,7 +41,7 @@ class OrderReadIntegrationTest(
                    (5, 2, 'key-5', 1000, 'PAID', '2026-12-01 00:15:00', '2026-12-01 00:00:00')
             """,
         )
-        jdbc.update(
+        jdbcTemplate.update(
             """
             INSERT INTO order_item (order_id, sku_id, sku_code, product_id, product_name, product_image_url,
                                     brand_id, brand_name, selected_options, unit_price, quantity)
@@ -53,7 +53,7 @@ class OrderReadIntegrationTest(
                    (5, 7, 'SKU-7', 3, '립밤', NULL, 1, '포나', '[]', 1000, 1)
             """,
         )
-        jdbc.update(
+        jdbcTemplate.update(
             """
             INSERT INTO order_shipping_address (order_id, recipient_name, recipient_phone, postal_code, address)
             SELECT id, '홍길동', '010-0000-0000', '04524', '서울특별시 중구 세종대로 110' FROM `order`
@@ -110,7 +110,7 @@ class OrderReadIntegrationTest(
 
     @Test
     fun `기한이 지난 결제 대기 주문은 목록과 상세에서 만료로 표시한다`() {
-        jdbc.update("UPDATE `order` SET payment_expires_at = '2026-01-01 00:00:00' WHERE id = 3")
+        jdbcTemplate.update("UPDATE `order` SET payment_expires_at = '2026-01-01 00:00:00' WHERE id = 3")
 
         list("size=2").andExpect {
             jsonPath("$.data.items[0].status") { value("PENDING_PAYMENT") }

@@ -90,7 +90,7 @@ class InventoryIntegrationTest : IntegrationTest() {
     @ValueSource(strings = ["DECREASED", "REJECTED", "RESTORED", "CANCELLED"])
     fun `기록이 있는 주문을 다시 차감하면 저장된 상태를 반환하고 아무것도 바꾸지 않는다`(status: String) {
         add(11L to 2)
-        jdbc.update("INSERT INTO inventory_order VALUES (1001, ?)", status)
+        jdbcTemplate.update("INSERT INTO inventory_order VALUES (1001, ?)", status)
         val before = snapshot()
 
         decrease(1001, 11L to 1).andExpectStatus(status)
@@ -128,7 +128,7 @@ class InventoryIntegrationTest : IntegrationTest() {
     @ValueSource(strings = ["REJECTED", "RESTORED", "CANCELLED"])
     fun `차감 상태가 아닌 주문을 복구하면 저장된 상태를 반환하고 아무것도 바꾸지 않는다`(status: String) {
         add(11L to 2)
-        jdbc.update("INSERT INTO inventory_order VALUES (1001, ?)", status)
+        jdbcTemplate.update("INSERT INTO inventory_order VALUES (1001, ?)", status)
         val before = snapshot()
 
         restore(1001).andExpectStatus(status)
@@ -146,7 +146,7 @@ class InventoryIntegrationTest : IntegrationTest() {
     fun `차감 이력이 없거나 재고를 늘리지 못하면 복구 전체를 롤백한다`(corruption: String) {
         add(11L to 2, 25L to 10)
         decrease(1001, 11L to 2, 25L to 1)
-        jdbc.update(corruption)
+        jdbcTemplate.update(corruption)
         val before = snapshot()
 
         assertThrows(Exception::class.java) { restore(1001) }

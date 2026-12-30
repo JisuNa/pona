@@ -13,17 +13,17 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class InventoryService(
-    private val inventories: InventoryRepository,
-    private val inventoryOrders: InventoryOrderRepository,
+    private val inventoryRepository: InventoryRepository,
+    private val inventoryOrderRepository: InventoryOrderRepository,
 ) {
     @Transactional
     fun addInventories(initial: InitialInventories) {
         initial.items.sortedBy { it.skuId }.forEach {
-            if (inventories.saveIfAbsent(it.skuId, it.quantity)) {
-                inventories.saveChangeAndSoldOut(
+            if (inventoryRepository.saveIfAbsent(it.skuId, it.quantity)) {
+                inventoryRepository.saveChangeAndSoldOut(
                     InventoryChange(it.skuId, null, InventoryChange.Reason.INITIAL, it.quantity),
                 )
-            } else if (inventories.findInitialQuantity(it.skuId) != it.quantity) {
+            } else if (inventoryRepository.findInitialQuantity(it.skuId) != it.quantity) {
                 throw BaseException(ErrorCode.INITIAL_QUANTITY_CONFLICT)
             }
         }
@@ -31,14 +31,14 @@ class InventoryService(
 
     @Transactional
     fun decreaseInventory(orderId: Long, order: OrderItems): InventoryOrderStatus {
-        if (!inventoryOrders.saveDecreasedIfAbsent(orderId)) return inventoryOrders.findStatus(orderId)
+        if (!inventoryOrderRepository.saveDecreasedIfAbsent(orderId)) return inventoryOrderRepository.findStatus(orderId)
         val items = order.items.sortedBy { it.skuId }
-        if (!inventories.decreaseAllOrNone(items)) {
-            inventoryOrders.updateStatus(orderId, InventoryOrderStatus.DECREASED, InventoryOrderStatus.REJECTED)
+        if (!inventoryRepository.decreaseAllOrNone(items)) {
+            inventoryOrderRepository.updateStatus(orderId, InventoryOrderStatus.DECREASED, InventoryOrderStatus.REJECTED)
             return InventoryOrderStatus.REJECTED
         }
         items.forEach {
-            inventories.saveChangeAndSoldOut(
+            inventoryRepository.saveChangeAndSoldOut(
                 InventoryChange(it.skuId, orderId, InventoryChange.Reason.ORDER, -it.quantity),
             )
         }
@@ -47,16 +47,16 @@ class InventoryService(
 
     @Transactional
     fun restoreInventory(orderId: Long): InventoryOrderStatus {
-        inventoryOrders.saveCancelledOrLock(orderId)
-        if (!inventoryOrders.updateStatus(orderId, InventoryOrderStatus.DECREASED, InventoryOrderStatus.RESTORED)) {
-            return inventoryOrders.findStatus(orderId)
+        inventoryOrderRepository.saveCancelledOrLock(orderId)
+        if (!inventoryOrderRepository.updateStatus(orderId, InventoryOrderStatus.DECREASED, InventoryOrderStatus.RESTORED)) {
+            return inventoryOrderRepository.findStatus(orderId)
         }
-        val changes = inventories.findOrderChanges(orderId)
+        val changes = inventoryRepository.findOrderChanges(orderId)
         check(changes.isNotEmpty()) { "주문 ${orderId}의 차감 이력이 없습니다" }
         changes.forEach {
             val quantity = -it.quantityChange
-            inventories.increase(it.skuId, quantity)
-            inventories.saveChangeAndSoldOut(
+            inventoryRepository.increase(it.skuId, quantity)
+            inventoryRepository.saveChangeAndSoldOut(
                 InventoryChange(it.skuId, orderId, InventoryChange.Reason.RESTORE, quantity),
             )
         }

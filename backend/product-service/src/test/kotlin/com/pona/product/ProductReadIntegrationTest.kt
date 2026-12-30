@@ -21,17 +21,17 @@ import org.testcontainers.mysql.MySQLContainer
 @Testcontainers
 class ProductReadIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
 ) {
     @BeforeEach
     fun setUp() {
         listOf(
             "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
-        ).forEach { jdbc.update("DELETE FROM $it") }
-        jdbc.update("DELETE FROM categories ORDER BY id DESC")
-        jdbc.update("DELETE FROM brands")
-        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
-        jdbc.update(
+        ).forEach { jdbcTemplate.update("DELETE FROM $it") }
+        jdbcTemplate.update("DELETE FROM categories ORDER BY id DESC")
+        jdbcTemplate.update("DELETE FROM brands")
+        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
+        jdbcTemplate.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
             VALUES (1, NULL, '의류', 0), (10, 1, '상의', 0), (100, 10, '셔츠', 0), (20, NULL, '여성', 1), (30, NULL, '빈 카테고리', 2)
@@ -53,7 +53,7 @@ class ProductReadIntegrationTest(
 
     @Test
     fun `인증 없이 상품명으로 판매 중 상품을 최신순으로 검색한다`() {
-        jdbc.update("UPDATE products SET image_url = 'https://img.example.com/product.webp' WHERE id = 1")
+        jdbcTemplate.update("UPDATE products SET image_url = 'https://img.example.com/product.webp' WHERE id = 1")
         search("셔츠").andExpect {
             status { isOk() }
             jsonPath("$.code") { value("200.1") }
@@ -137,7 +137,7 @@ class ProductReadIntegrationTest(
 
     @Test
     fun `브랜드 상품은 그 브랜드의 판매 중 상품만 정렬과 페이지를 적용해 조회한다`() {
-        jdbc.update("INSERT INTO brands (id, name, description) VALUES (2, '다른 브랜드', '설명')")
+        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (2, '다른 브랜드', '설명')")
         insertProduct(6, 100, "다른 브랜드 셔츠", brandId = 2)
         insertSku(61, 6, 10000)
         val expected = mapOf("LATEST" to listOf(5, 4, 2, 1), "PRICE_ASC" to listOf(1, 5, 2, 4), "PRICE_DESC" to listOf(4, 5, 2, 1))
@@ -179,7 +179,7 @@ class ProductReadIntegrationTest(
 
     @Test
     fun `상품이 없는 브랜드는 빈 목록을, 없는 브랜드는 공통 404 응답을 반환한다`() {
-        jdbc.update("INSERT INTO brands (id, name, description) VALUES (2, '빈 브랜드', '설명')")
+        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (2, '빈 브랜드', '설명')")
         mockMvc.get("/brands/2/products").andExpect {
             status { isOk() }
             jsonPath("$.data.items") { isArray() }
@@ -315,9 +315,9 @@ class ProductReadIntegrationTest(
     @Test
     fun `상품 상세는 판매 중 SKU와 그 SKU가 쓰는 옵션값만 순서대로 반환한다`() {
         insertProduct(6, 20, "틴트")
-        jdbc.update("UPDATE products SET image_url = 'https://img.example.com/tint.webp' WHERE id = 6")
-        jdbc.update("INSERT INTO product_option_groups (id, product_id, name) VALUES (1, 6, '호수'), (2, 6, '용량')")
-        jdbc.update(
+        jdbcTemplate.update("UPDATE products SET image_url = 'https://img.example.com/tint.webp' WHERE id = 6")
+        jdbcTemplate.update("INSERT INTO product_option_groups (id, product_id, name) VALUES (1, 6, '호수'), (2, 6, '용량')")
+        jdbcTemplate.update(
             """
             INSERT INTO product_option_values (id, option_group_id, name, image_url, color_code, sort_order)
             VALUES (1, 2, '10ml', NULL, NULL, 0),
@@ -395,7 +395,7 @@ class ProductReadIntegrationTest(
         }
     }
 
-    private fun insertProduct(id: Long, categoryId: Long, name: String, status: String = "ON_SALE", brandId: Long = 1) = jdbc.update(
+    private fun insertProduct(id: Long, categoryId: Long, name: String, status: String = "ON_SALE", brandId: Long = 1) = jdbcTemplate.update(
         "INSERT INTO products (id, category_id, brand_id, name, description, status) VALUES (?, ?, ?, ?, ?, ?)",
         id, categoryId, brandId, name, "$name 설명", status,
     )
@@ -408,12 +408,12 @@ class ProductReadIntegrationTest(
         stock: Int = 10,
         optionValues: Map<Int, Int> = emptyMap(),
     ) {
-        jdbc.update(
+        jdbcTemplate.update(
             "INSERT INTO product_skus (id, product_id, sku_code, price, status, stock, option_key) VALUES (?, ?, ?, ?, ?, ?, ?)",
             id, productId, "SKU-$id", price, status, stock, if (optionValues.isEmpty()) "$id" else optionValues.values.sorted().joinToString("-"),
         )
         optionValues.forEach { (groupId, valueId) ->
-            jdbc.update("INSERT INTO product_sku_option_values (sku_id, option_group_id, option_value_id) VALUES (?, ?, ?)", id, groupId, valueId)
+            jdbcTemplate.update("INSERT INTO product_sku_option_values (sku_id, option_group_id, option_value_id) VALUES (?, ?, ?)", id, groupId, valueId)
         }
     }
 

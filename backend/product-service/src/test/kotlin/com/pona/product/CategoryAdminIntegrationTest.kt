@@ -23,17 +23,17 @@ import org.testcontainers.mysql.MySQLContainer
 @Testcontainers
 class CategoryAdminIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
 ) {
     @BeforeEach
     fun setUp() {
         listOf(
             "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
-        ).forEach { jdbc.update("DELETE FROM $it") }
-        jdbc.update("DELETE FROM categories ORDER BY id DESC")
-        jdbc.update("DELETE FROM brands")
-        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
-        jdbc.update(
+        ).forEach { jdbcTemplate.update("DELETE FROM $it") }
+        jdbcTemplate.update("DELETE FROM categories ORDER BY id DESC")
+        jdbcTemplate.update("DELETE FROM brands")
+        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
+        jdbcTemplate.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
             VALUES (1, NULL, '메이크업', 0), (10, 1, '베이스', 0), (100, 10, '쿠션', 0), (20, NULL, '향수', 1)
@@ -94,7 +94,7 @@ class CategoryAdminIntegrationTest(
         val depth = "카테고리는 하위까지 합쳐 3단계를 넘을 수 없습니다"
         val cycle = "자기 자신이나 자기 하위 카테고리 아래로 옮길 수 없습니다"
         val hasProduct = "상품이 있는 카테고리는 상위 카테고리로 지정할 수 없습니다"
-        jdbc.update("INSERT INTO categories (id, parent_id, name, sort_order) VALUES (30, NULL, '바디', 2), (31, 30, '로션', 0)")
+        jdbcTemplate.update("INSERT INTO categories (id, parent_id, name, sort_order) VALUES (30, NULL, '바디', 2), (31, 30, '로션', 0)")
         create(100, "4단계").expectError(409, "INVALID_CATEGORY_PARENT", depth)
         create(20, "하위").expectError(409, "INVALID_CATEGORY_PARENT", hasProduct)
         update(1, 1, "메이크업").expectError(409, "INVALID_CATEGORY_PARENT", cycle)
@@ -137,7 +137,7 @@ class CategoryAdminIntegrationTest(
 
     @Test
     fun `순환이 생긴 카테고리도 최상위로 옮겨 복구할 수 있다`() {
-        jdbc.update("UPDATE categories SET parent_id = 10 WHERE id = 1")
+        jdbcTemplate.update("UPDATE categories SET parent_id = 10 WHERE id = 1")
         update(20, 1, "향수").andExpect { status { isOk() } }
         update(1, null, "메이크업").andExpect { status { isOk() } }
         assertEquals(listOf(null, "메이크업", 0L), row(1))
@@ -187,11 +187,11 @@ class CategoryAdminIntegrationTest(
     private fun update(id: Long, parentId: Long?, name: String, sortOrder: Int = 0) =
         send(HttpMethod.PUT, "/admin/categories/$id", body(parentId, name, sortOrder))
 
-    private fun row(id: Long): List<Any?> = jdbc.queryForMap(
+    private fun row(id: Long): List<Any?> = jdbcTemplate.queryForMap(
         "SELECT CAST(parent_id AS SIGNED) p, name, CAST(sort_order AS SIGNED) s FROM categories WHERE id = ?", id,
     ).values.toList()
 
-    private fun insertProduct(categoryId: Long) = jdbc.update(
+    private fun insertProduct(categoryId: Long) = jdbcTemplate.update(
         "INSERT INTO products (category_id, brand_id, name, description, status) VALUES (?, 1, '상품', '설명', 'ON_SALE')", categoryId,
     )
 

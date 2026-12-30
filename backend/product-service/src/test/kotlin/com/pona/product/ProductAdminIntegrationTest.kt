@@ -28,18 +28,18 @@ import org.testcontainers.mysql.MySQLContainer
 @Testcontainers
 class ProductAdminIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
-    @Autowired private val transaction: TransactionTemplate,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
+    @Autowired private val transactionTemplate: TransactionTemplate,
 ) {
     @BeforeEach
     fun setUp() {
         listOf(
             "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
-        ).forEach { jdbc.update("DELETE FROM $it") }
-        jdbc.update("DELETE FROM categories ORDER BY id DESC")
-        jdbc.update("DELETE FROM brands")
-        jdbc.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명'), (2, '다른 브랜드', '설명')")
-        jdbc.update(
+        ).forEach { jdbcTemplate.update("DELETE FROM $it") }
+        jdbcTemplate.update("DELETE FROM categories ORDER BY id DESC")
+        jdbcTemplate.update("DELETE FROM brands")
+        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명'), (2, '다른 브랜드', '설명')")
+        jdbcTemplate.update(
             """
             INSERT INTO categories (id, parent_id, name, sort_order)
             VALUES (1, NULL, '메이크업', 0), (10, 1, '베이스', 0), (100, 10, '쿠션', 0), (20, NULL, '향수', 1)
@@ -75,7 +75,7 @@ class ProductAdminIntegrationTest(
         assertEquals(listOf(listOf(groups[0].second[0], groups[1].second[1]), listOf(groups[0].second[1], groups[1].second[0])), skuValueIds.map { ids -> ids.map { it.toLong() } })
         assertEquals(
             skuValueIds.map { it.sorted().joinToString("-") },
-            jdbc.queryForList("SELECT option_key FROM product_skus ORDER BY id", String::class.java),
+            jdbcTemplate.queryForList("SELECT option_key FROM product_skus ORDER BY id", String::class.java),
         )
     }
 
@@ -87,7 +87,7 @@ class ProductAdminIntegrationTest(
             jsonPath("$.data.skus.length()") { value(1) }
             jsonPath("$.data.skus[0].optionValueIds") { isEmpty() }
         }
-        assertEquals("", jdbc.queryForObject("SELECT option_key FROM product_skus", String::class.java))
+        assertEquals("", jdbcTemplate.queryForObject("SELECT option_key FROM product_skus", String::class.java))
     }
 
     @Test
@@ -195,8 +195,8 @@ class ProductAdminIntegrationTest(
 
     @Test
     fun `저장 중 다른 요청이 카테고리를 삭제하면 404이다`() {
-        val response = transaction.execute {
-            jdbc.update("DELETE FROM categories WHERE id = 20")
+        val response = transactionTemplate.execute {
+            jdbcTemplate.update("DELETE FROM categories WHERE id = 20")
             val future = CompletableFuture.supplyAsync { create(PRODUCT.replace("\"categoryId\": 100", "\"categoryId\": 20")) }
             awaitLockWait()
             future
@@ -390,8 +390,8 @@ class ProductAdminIntegrationTest(
              {"id": ${color.first}, "name": "색상", "values": [
                 {"id": ${color.second[0]}, "name": "02호"}, {"id": ${color.second[1]}, "name": "01호"}, {"name": "03호"}]}]
         """
-        val response = transaction.execute {
-            jdbc.update("INSERT INTO product_option_values (option_group_id, name, sort_order) VALUES (?, '03호', 2)", color.first)
+        val response = transactionTemplate.execute {
+            jdbcTemplate.update("INSERT INTO product_option_values (option_group_id, name, sort_order) VALUES (?, '03호', 2)", color.first)
             val future = CompletableFuture.supplyAsync { updateOptions(id, request) }
             awaitLockWait()
             future
@@ -417,7 +417,7 @@ class ProductAdminIntegrationTest(
         }
         assertEquals(
             values.sorted().joinToString("-"),
-            jdbc.queryForObject("SELECT option_key FROM product_skus WHERE id = ?", String::class.java, skuId),
+            jdbcTemplate.queryForObject("SELECT option_key FROM product_skus WHERE id = ?", String::class.java, skuId),
         )
         createSku(id, "NEW-2", values.reversed()).expectError(409, "DUPLICATE_SKU_OPTIONS")
         createSku(id, "New-1", listOf(size.second[1], color.second[1])).expectError(409, "DUPLICATE_SKU_CODE")
@@ -442,7 +442,7 @@ class ProductAdminIntegrationTest(
         val skuId = createSku(id, "NEW", listOf(added, color.second[0])).id()
         assertEquals(
             "${color.second[0]}-$added",
-            jdbc.queryForObject("SELECT option_key FROM product_skus WHERE id = ?", String::class.java, skuId),
+            jdbcTemplate.queryForObject("SELECT option_key FROM product_skus WHERE id = ?", String::class.java, skuId),
         )
     }
 
@@ -454,8 +454,8 @@ class ProductAdminIntegrationTest(
             [{"id": ${size.first}, "name": "크기", "values": [{"id": ${size.second[0]}, "name": "50ml"}, {"id": ${size.second[1]}, "name": "10ml"}]},
              {"id": ${color.first}, "name": "색상", "values": [{"id": ${color.second[0]}, "name": "02호"}, {"id": ${color.second[1]}, "name": "01호"}]}]
         """
-        val response = transaction.execute {
-            jdbc.update("UPDATE product_option_groups SET name = '크기' WHERE id = ?", color.first)
+        val response = transactionTemplate.execute {
+            jdbcTemplate.update("UPDATE product_option_groups SET name = '크기' WHERE id = ?", color.first)
             val future = CompletableFuture.supplyAsync { updateOptions(id, request) }
             awaitLockWait()
             future
@@ -542,15 +542,15 @@ class ProductAdminIntegrationTest(
         """{"skuCode": "$skuCode", "price": 500, "stock": 3, "status": "ON_SALE", "optionValueIds": $optionValueIds}""",
     )
 
-    private fun optionGroups(productId: Long): List<Pair<Long, List<Long>>> = jdbc.queryForList(
+    private fun optionGroups(productId: Long): List<Pair<Long, List<Long>>> = jdbcTemplate.queryForList(
         "SELECT id FROM product_option_groups WHERE product_id = ? ORDER BY id", Long::class.java, productId,
     ).filterNotNull().map { groupId ->
-        groupId to jdbc.queryForList(
+        groupId to jdbcTemplate.queryForList(
             "SELECT id FROM product_option_values WHERE option_group_id = ? ORDER BY sort_order, id", Long::class.java, groupId,
         ).filterNotNull()
     }
 
-    private fun count(table: String): Int? = jdbc.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)
+    private fun count(table: String): Int? = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)
 
     private fun awaitLockWait() {
         DriverManager.getConnection(mysql.jdbcUrl, "root", mysql.password).use { connection ->
