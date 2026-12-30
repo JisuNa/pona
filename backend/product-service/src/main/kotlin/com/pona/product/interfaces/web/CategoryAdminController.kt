@@ -17,21 +17,21 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/admin/categories")
 class CategoryAdminController(
-    private val categories: CategoryService,
+    private val categoryService: CategoryService,
 ) {
     @PostMapping
-    fun create(@RequestBody request: CategoryRequest): SingleResponse<IdResponse> =
-        SingleResponse(IdResponse(categories.create(request.toDomain())))
+    fun addCategory(@RequestBody request: CategoryRequest): SingleResponse<IdResponse> =
+        SingleResponse(IdResponse(categoryService.addCategory(request.toDomain())))
 
     @PutMapping("/{categoryId}")
-    fun update(@PathVariable categoryId: Long, @RequestBody request: CategoryRequest): SingleResponse<IdResponse> {
-        categories.update(categoryId, request.toDomain())
+    fun updateCategory(@PathVariable categoryId: Long, @RequestBody request: CategoryRequest): SingleResponse<IdResponse> {
+        categoryService.updateCategory(categoryId, request.toDomain())
         return SingleResponse(IdResponse(categoryId))
     }
 
     @DeleteMapping("/{categoryId}")
-    fun delete(@PathVariable categoryId: Long): BaseResponse {
-        categories.delete(categoryId)
+    fun deleteCategory(@PathVariable categoryId: Long): BaseResponse {
+        categoryService.deleteCategory(categoryId)
         return BaseResponse(SuccessCode.OK)
     }
 }

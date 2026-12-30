@@ -43,7 +43,7 @@ import java.util.concurrent.TimeUnit
 @MockitoBean(types = [OrderStockScheduler::class])
 class OrderCreateIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
 ) {
     @MockitoBean
     private lateinit var productClient: ProductClient
@@ -53,7 +53,7 @@ class OrderCreateIntegrationTest(
 
     @BeforeEach
     fun setUp() {
-        listOf("order_shipping_address", "order_item", "`order`").forEach { jdbc.update("DELETE FROM $it") }
+        listOf("order_shipping_address", "order_item", "`order`").forEach { jdbcTemplate.update("DELETE FROM $it") }
         given(productClient.getSkus(listOf(42, 7))).willReturn(listOf(sku(7, 5000), sku(42, 18000)))
         given(inventoryClient.decreaseStock(anyOrderId(), anyItems())).willReturn(InventoryResult.DECREASED)
     }
@@ -66,7 +66,7 @@ class OrderCreateIntegrationTest(
             jsonPath("$.data.totalAmount") { value(41000) }
         }
 
-        val order = jdbc.queryForMap(
+        val order = jdbcTemplate.queryForMap(
             """
             SELECT member_id, idempotency_key, total_amount, status,
                    TIMESTAMPDIFF(MICROSECOND, created_at, payment_expires_at) AS timeout,
@@ -78,17 +78,17 @@ class OrderCreateIntegrationTest(
         assertEquals("PENDING_PAYMENT", order["status"])
         assertEquals(900_000_000L, order["timeout"])
         assertEquals(1L, (order["stored_in_utc"] as Number).toLong())
-        val item = jdbc.queryForMap("SELECT * FROM order_item WHERE sku_id = 42")
+        val item = jdbcTemplate.queryForMap("SELECT * FROM order_item WHERE sku_id = 42")
         assertEquals("SKU-42", item["sku_code"])
         assertEquals("상품 42", item["product_name"])
         assertEquals(
             "01호",
-            jdbc.queryForObject(
+            jdbcTemplate.queryForObject(
                 "SELECT selected_options ->> '$[0].value' FROM order_item WHERE sku_id = 42",
                 String::class.java,
             ),
         )
-        assertEquals("홍길동", jdbc.queryForMap("SELECT * FROM order_shipping_address")["recipient_name"])
+        assertEquals("홍길동", jdbcTemplate.queryForMap("SELECT * FROM order_shipping_address")["recipient_name"])
     }
 
     @Test
@@ -97,7 +97,7 @@ class OrderCreateIntegrationTest(
 
         create().andExpect { status { isOk() } }
 
-        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM order_item", Int::class.java))
+        assertEquals(2, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM order_item", Int::class.java))
         assertEquals(3, insertCount() - before)
     }
 
@@ -117,7 +117,7 @@ class OrderCreateIntegrationTest(
     @CsvSource("PENDING_PAYMENT, EXPIRED", "RESTORE_PENDING, EXPIRED", "CONFIRMING, CONFIRMING")
     fun `기한이 지난 기존 주문은 만료로 표시한다`(stored: String, expected: String) {
         create()
-        jdbc.update("UPDATE `order` SET status = ?, payment_expires_at = '2026-01-01 00:00:00'", stored)
+        jdbcTemplate.update("UPDATE `order` SET status = ?, payment_expires_at = '2026-01-01 00:00:00'", stored)
 
         create().andExpect { jsonPath("$.data.status") { value(expected) } }
     }
@@ -190,9 +190,9 @@ class OrderCreateIntegrationTest(
     }
 
     private fun insertCount(): Long =
-        (jdbc.queryForMap("SHOW GLOBAL STATUS LIKE 'Com_insert'")["Value"] as String).toLong()
+        (jdbcTemplate.queryForMap("SHOW GLOBAL STATUS LIKE 'Com_insert'")["Value"] as String).toLong()
 
-    private fun orderCount(): Int? = jdbc.queryForObject("SELECT COUNT(*) FROM `order`", Int::class.java)
+    private fun orderCount(): Int? = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM `order`", Int::class.java)
 
     private fun create(body: String = body(), memberId: Long = 1): ResultActionsDsl = mockMvc.post("/orders") {
         header("X-Member-Id", memberId)

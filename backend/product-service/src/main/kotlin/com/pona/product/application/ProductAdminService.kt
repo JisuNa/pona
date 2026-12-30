@@ -18,40 +18,40 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ProductAdminService(
-    private val products: ProductRepository,
-    private val categories: CategoryRepository,
+    private val productRepository: ProductRepository,
+    private val categoryRepository: CategoryRepository,
 ) {
     @Transactional(readOnly = true)
-    fun findAll(categoryId: Long?, status: ProductStatus?, keyword: String?, page: Int, size: Int): PageResult<ProductAdminSummary> {
+    fun getProducts(categoryId: Long?, status: ProductStatus?, keyword: String?, page: Int, size: Int): PageResult<ProductAdminSummary> {
         val query = PageQuery(page, size)
-        val categoryIds = categoryId?.let { categories.findTree().subtreeIds(it).orEmpty() }
-        return products.findAll(categoryIds, status, keyword?.trim()?.ifEmpty { null }, query)
+        val categoryIds = categoryId?.let { categoryRepository.findTree().subtreeIds(it).orEmpty() }
+        return productRepository.findAll(categoryIds, status, keyword?.trim()?.ifEmpty { null }, query)
     }
 
     @Transactional(readOnly = true)
-    fun findById(id: Long): Product = products.findById(id) ?: throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
+    fun getProduct(id: Long): Product = productRepository.findById(id) ?: throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
 
     @Transactional
-    fun create(product: NewProduct): Long {
+    fun addProduct(product: NewProduct): Long {
         requireOptionNames(product.optionGroups, emptyList())
-        categories.findTree().requireLeaf(product.info.categoryId)
-        return products.create(product)
+        categoryRepository.findTree().requireLeaf(product.info.categoryId)
+        return productRepository.create(product)
     }
 
     @Transactional
-    fun updateInfo(id: Long, info: ProductInfo) {
-        categories.findTree().requireLeaf(info.categoryId)
-        if (!products.updateInfo(id, info)) throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
+    fun updateProduct(id: Long, info: ProductInfo) {
+        categoryRepository.findTree().requireLeaf(info.categoryId)
+        if (!productRepository.updateInfo(id, info)) throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
     }
 
     @Transactional
-    fun updateStatus(id: Long, status: ProductStatus) {
-        if (!products.updateStatus(id, status)) throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
+    fun updateProductStatus(id: Long, status: ProductStatus) {
+        if (!productRepository.updateStatus(id, status)) throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
     }
 
     @Transactional
     fun updateOptionGroups(id: Long, groups: List<ProductOptionGroupInput>): List<Product.OptionGroup> {
-        val saved = findById(id).optionGroups
+        val saved = getProduct(id).optionGroups
         val savedById = saved.associateBy { it.id }
         requireSameIds(groups.map { it.id }, savedById.keys, "옵션 종류")
         groups.forEach { group ->
@@ -59,8 +59,8 @@ class ProductAdminService(
             requireSameIds(group.values.mapNotNull { it.id }, savedValueIds, "옵션값")
         }
         requireOptionNames(groups, saved)
-        products.updateOptionGroups(groups)
-        return findById(id).optionGroups
+        productRepository.updateOptionGroups(groups)
+        return getProduct(id).optionGroups
     }
 
     private fun requireSameIds(ids: List<Long?>, savedIds: Set<Long>, label: String) = requireInput(
@@ -72,7 +72,7 @@ class ProductAdminService(
         val names = groups.flatMap { group -> group.values.map { it.name } + group.name } +
             saved.flatMap { group -> group.values.map { it.name } + group.name }
         if (names.isEmpty()) return
-        val keys = names.zip(products.findOptionNameKeys(names)).toMap()
+        val keys = names.zip(productRepository.findOptionNameKeys(names)).toMap()
         requireNames(groups.map { it.id to it.name }, saved.map { it.id to it.name }, keys)
         val savedById = saved.associateBy { it.id }
         groups.forEach { group ->

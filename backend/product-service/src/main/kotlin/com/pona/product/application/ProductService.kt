@@ -15,36 +15,36 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ProductService(
-    private val products: ProductRepository,
-    private val categories: CategoryRepository,
-    private val brands: BrandRepository,
+    private val productRepository: ProductRepository,
+    private val categoryRepository: CategoryRepository,
+    private val brandRepository: BrandRepository,
 ) {
     @Transactional(readOnly = true)
-    fun searchOnSale(keyword: String, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
+    fun searchProducts(keyword: String, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
         val trimmed = keyword.trim()
         if (trimmed.codePointCount(0, trimmed.length) !in 1..KEYWORD_MAX_LENGTH) {
             throw BaseException(ErrorCode.INVALID_INPUT, "검색어는 1~${KEYWORD_MAX_LENGTH}자여야 합니다")
         }
-        return products.findOnSaleByKeyword(trimmed, sort, PageQuery(page, size))
+        return productRepository.findOnSaleByKeyword(trimmed, sort, PageQuery(page, size))
     }
 
     @Transactional(readOnly = true)
-    fun findOnSaleByCategory(categoryId: Long, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
+    fun getProductsByCategory(categoryId: Long, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
         val query = PageQuery(page, size)
-        val categoryIds = categories.findTree().subtreeIds(categoryId)
+        val categoryIds = categoryRepository.findTree().subtreeIds(categoryId)
             ?: throw BaseException(ErrorCode.CATEGORY_NOT_FOUND)
-        return products.findOnSaleByCategoryIds(categoryIds, sort, query)
+        return productRepository.findOnSaleByCategoryIds(categoryIds, sort, query)
     }
 
     @Transactional(readOnly = true)
-    fun findOnSaleByBrand(brandId: Long, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
+    fun getProductsByBrand(brandId: Long, sort: ProductSort, page: Int, size: Int): PageResult<ProductSummary> {
         val query = PageQuery(page, size)
-        if (!brands.existsById(brandId)) throw BaseException(ErrorCode.BRAND_NOT_FOUND)
-        return products.findOnSaleByBrandId(brandId, sort, query)
+        if (!brandRepository.existsById(brandId)) throw BaseException(ErrorCode.BRAND_NOT_FOUND)
+        return productRepository.findOnSaleByBrandId(brandId, sort, query)
     }
 
     @Transactional(readOnly = true)
-    fun findOnSaleById(id: Long): Product = products.findById(id)?.onSaleOnly()
+    fun getProduct(id: Long): Product = productRepository.findById(id)?.onSaleOnly()
         ?: throw BaseException(ErrorCode.PRODUCT_NOT_FOUND)
 
     companion object {

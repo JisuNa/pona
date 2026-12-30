@@ -27,37 +27,37 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/admin/products")
 class ProductAdminController(
-    private val products: ProductAdminService,
-    private val skus: ProductSkuAdminService,
+    private val productAdminService: ProductAdminService,
+    private val productSkuAdminService: ProductSkuAdminService,
 ) {
     @GetMapping
-    fun list(
+    fun getProducts(
         @RequestParam categoryId: Long?,
         @RequestParam status: ProductStatus?,
         @RequestParam keyword: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): SingleResponse<PageResponse<ProductAdminSummaryResponse>> = SingleResponse(
-        PageResponse.from(products.findAll(categoryId, status, keyword, page, size)) { ProductAdminSummaryResponse.from(it) },
+        PageResponse.from(productAdminService.getProducts(categoryId, status, keyword, page, size)) { ProductAdminSummaryResponse.from(it) },
     )
 
     @GetMapping("/{productId}")
-    fun detail(@PathVariable productId: Long): SingleResponse<ProductAdminDetailResponse> =
-        SingleResponse(ProductAdminDetailResponse.from(products.findById(productId)))
+    fun getProduct(@PathVariable productId: Long): SingleResponse<ProductAdminDetailResponse> =
+        SingleResponse(ProductAdminDetailResponse.from(productAdminService.getProduct(productId)))
 
     @PostMapping
-    fun create(@RequestBody request: ProductCreateRequest): SingleResponse<IdResponse> =
-        SingleResponse(IdResponse(products.create(request.toDomain())))
+    fun addProduct(@RequestBody request: ProductCreateRequest): SingleResponse<IdResponse> =
+        SingleResponse(IdResponse(productAdminService.addProduct(request.toDomain())))
 
     @PatchMapping("/{productId}")
-    fun update(@PathVariable productId: Long, @RequestBody request: ProductUpdateRequest): SingleResponse<IdResponse> {
-        products.updateInfo(productId, request.toDomain())
+    fun updateProduct(@PathVariable productId: Long, @RequestBody request: ProductUpdateRequest): SingleResponse<IdResponse> {
+        productAdminService.updateProduct(productId, request.toDomain())
         return SingleResponse(IdResponse(productId))
     }
 
     @PutMapping("/{productId}/status")
-    fun updateStatus(@PathVariable productId: Long, @RequestBody request: ProductStatusRequest): SingleResponse<IdResponse> {
-        products.updateStatus(productId, request.status)
+    fun updateProductStatus(@PathVariable productId: Long, @RequestBody request: ProductStatusRequest): SingleResponse<IdResponse> {
+        productAdminService.updateProductStatus(productId, request.status)
         return SingleResponse(IdResponse(productId))
     }
 
@@ -66,9 +66,9 @@ class ProductAdminController(
         @PathVariable productId: Long,
         @RequestBody request: ProductOptionGroupsRequest,
     ): SingleResponse<ProductOptionGroupsResponse> =
-        SingleResponse(ProductOptionGroupsResponse.from(products.updateOptionGroups(productId, request.toDomain())))
+        SingleResponse(ProductOptionGroupsResponse.from(productAdminService.updateOptionGroups(productId, request.toDomain())))
 
     @PostMapping("/{productId}/skus")
-    fun createSku(@PathVariable productId: Long, @RequestBody request: ProductSkuCreateRequest): SingleResponse<IdResponse> =
-        SingleResponse(IdResponse(skus.create(productId, request.toDomain(), request.optionValueIds)))
+    fun addSku(@PathVariable productId: Long, @RequestBody request: ProductSkuCreateRequest): SingleResponse<IdResponse> =
+        SingleResponse(IdResponse(productSkuAdminService.addSku(productId, request.toDomain(), request.optionValueIds)))
 }

@@ -19,12 +19,12 @@ abstract class IntegrationTest {
     protected lateinit var mockMvc: MockMvc
 
     @Autowired
-    protected lateinit var jdbc: JdbcTemplate
+    protected lateinit var jdbcTemplate: JdbcTemplate
 
     @BeforeEach
     fun clearTables() {
         listOf("sold_out_outbox", "inventory_change", "inventory_order", "inventory")
-            .forEach { jdbc.update("DELETE FROM $it") }
+            .forEach { jdbcTemplate.update("DELETE FROM $it") }
     }
 
     protected fun add(vararg items: Pair<Long, Int>): ResultActionsDsl = post("/internal/inventories", body(*items))
@@ -46,21 +46,21 @@ abstract class IntegrationTest {
         jsonPath("$.status") { value(status) }
     }
 
-    protected fun quantities(): Map<Long, Long> = jdbc.query("SELECT sku_id, quantity FROM inventory") { rs, _ ->
+    protected fun quantities(): Map<Long, Long> = jdbcTemplate.query("SELECT sku_id, quantity FROM inventory") { rs, _ ->
         rs.getLong("sku_id") to rs.getLong("quantity")
     }.toMap()
 
-    protected fun orders(): Map<Long, String> = jdbc.query("SELECT order_id, status FROM inventory_order") { rs, _ ->
+    protected fun orders(): Map<Long, String> = jdbcTemplate.query("SELECT order_id, status FROM inventory_order") { rs, _ ->
         rs.getLong("order_id") to rs.getString("status")
     }.toMap()
 
-    protected fun changes(): List<String> = jdbc.queryForList(
+    protected fun changes(): List<String> = jdbcTemplate.queryForList(
         "SELECT CONCAT_WS(' ', sku_id, IFNULL(order_id, '-'), reason, quantity_change) FROM inventory_change ORDER BY id",
         String::class.java,
     ).filterNotNull()
 
     protected fun soldOuts(): List<Pair<Long, Boolean>> =
-        jdbc.query("SELECT sku_id, sold_out FROM sold_out_outbox ORDER BY id") { rs, _ ->
+        jdbcTemplate.query("SELECT sku_id, sold_out FROM sold_out_outbox ORDER BY id") { rs, _ ->
             rs.getLong("sku_id") to rs.getBoolean("sold_out")
         }
 

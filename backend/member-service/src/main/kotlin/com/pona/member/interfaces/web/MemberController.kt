@@ -36,13 +36,13 @@ class MemberController(
 
     @PostMapping("/auth/refresh")
     fun refresh(@Valid @RequestBody request: MemberRefreshRequest): SingleResponse<MemberTokenResponse> {
-        val member = memberFacade.getForRefresh(tokenIssuer.verifyRefresh(request.refreshToken))
+        val member = memberFacade.getMemberForRefresh(tokenIssuer.verifyRefresh(request.refreshToken))
         return tokens(member.id, null)
     }
 
     @GetMapping("/members/me")
-    fun me(@RequestHeader(MEMBER_ID_HEADER) memberId: Long): SingleResponse<MemberResponse> {
-        val member = memberFacade.get(memberId)
+    fun getMember(@RequestHeader(MEMBER_ID_HEADER) memberId: Long): SingleResponse<MemberResponse> {
+        val member = memberFacade.getMember(memberId)
         return SingleResponse(MemberResponse(member.id, member.email.value, member.name, member.createdAt))
     }
 

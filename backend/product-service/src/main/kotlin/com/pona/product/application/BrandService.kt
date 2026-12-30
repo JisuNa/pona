@@ -7,8 +7,8 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class BrandService(
-    private val brands: BrandRepository,
+    private val brandRepository: BrandRepository,
 ) {
     @Transactional(readOnly = true)
-    fun findAll(): List<Brand> = brands.findAll()
+    fun getBrands(): List<Brand> = brandRepository.findAll()
 }

@@ -26,7 +26,7 @@ class InventoryControllerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
     @MockitoBean
-    private lateinit var inventories: InventoryService
+    private lateinit var inventoryService: InventoryService
 
     @Test
     fun `초기 재고를 등록하면 data 없이 200을 반환한다`() {
@@ -34,16 +34,16 @@ class InventoryControllerTest(
             status { isOk() }
             content { json("""{"code": "200.1", "message": "ok"}""", JsonCompareMode.STRICT) }
         }
-        verify(inventories).addInventories(
+        verify(inventoryService).addInventories(
             InitialInventories(listOf(InitialInventories.Item(11, 0), InitialInventories.Item(25, 1_000_000_000))),
         )
     }
 
     @Test
     fun `차감과 복구는 주문 상태를 data로 반환한다`() {
-        given(inventories.decreaseInventory(1001, OrderItems(listOf(OrderItems.Item(11, Int.MAX_VALUE)))))
+        given(inventoryService.decreaseInventory(1001, OrderItems(listOf(OrderItems.Item(11, Int.MAX_VALUE)))))
             .willReturn(InventoryOrderStatus.DECREASED)
-        given(inventories.restoreInventory(1001)).willReturn(InventoryOrderStatus.RESTORED)
+        given(inventoryService.restoreInventory(1001)).willReturn(InventoryOrderStatus.RESTORED)
 
         request(DECREASE, body(item(11, "2147483647"))).andExpectStatus("DECREASED")
         mockMvc.post(RESTORE).andExpectStatus("RESTORED")
@@ -51,7 +51,7 @@ class InventoryControllerTest(
 
     @Test
     fun `차감은 SKU 100종까지 허용하고 등록은 100종을 넘어도 허용한다`() {
-        given(inventories.decreaseInventory(1001, OrderItems((1..100L).map { OrderItems.Item(it, 1) })))
+        given(inventoryService.decreaseInventory(1001, OrderItems((1..100L).map { OrderItems.Item(it, 1) })))
             .willReturn(InventoryOrderStatus.DECREASED)
 
         request(DECREASE, body(*items(100))).andExpect { status { isOk() } }
@@ -102,7 +102,7 @@ class InventoryControllerTest(
             jsonPath("$.message") { isNotEmpty() }
             jsonPath("$.status") { value(400) }
         }
-        verifyNoInteractions(inventories)
+        verifyNoInteractions(inventoryService)
     }
 
     companion object {

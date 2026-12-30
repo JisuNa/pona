@@ -209,7 +209,7 @@ class InventoryConcurrencyTest : IntegrationTest() {
     }
 
     private fun assertConsistent() {
-        val sums = jdbc.query("SELECT sku_id, SUM(quantity_change) AS total FROM inventory_change GROUP BY sku_id") { rs, _ ->
+        val sums = jdbcTemplate.query("SELECT sku_id, SUM(quantity_change) AS total FROM inventory_change GROUP BY sku_id") { rs, _ ->
             rs.getLong("sku_id") to rs.getLong("total")
         }.toMap()
         assertEquals(sums, quantities())
@@ -217,7 +217,7 @@ class InventoryConcurrencyTest : IntegrationTest() {
     }
 
     private fun <T> withTransaction(block: (Connection) -> T): T =
-        checkNotNull(jdbc.dataSource).connection.use { connection ->
+        checkNotNull(jdbcTemplate.dataSource).connection.use { connection ->
             connection.autoCommit = false
             try {
                 block(connection)
@@ -238,7 +238,7 @@ class InventoryConcurrencyTest : IntegrationTest() {
     }
 
     private fun currentLockWaits(): Long = checkNotNull(
-        jdbc.queryForObject(
+        jdbcTemplate.queryForObject(
             "SELECT count FROM information_schema.innodb_metrics WHERE name = 'lock_row_lock_current_waits'",
             Long::class.java,
         ),

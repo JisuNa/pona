@@ -13,36 +13,36 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 class ProductController(
-    private val products: ProductService,
+    private val productService: ProductService,
 ) {
     @GetMapping("/products/search")
-    fun search(
+    fun searchProducts(
         @RequestParam keyword: String,
         @RequestParam(defaultValue = "LATEST") sort: ProductSort,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): SingleResponse<PageResponse<ProductSummaryResponse>> =
-        SingleResponse(PageResponse.from(products.searchOnSale(keyword, sort, page, size)) { ProductSummaryResponse.from(it) })
+        SingleResponse(PageResponse.from(productService.searchProducts(keyword, sort, page, size)) { ProductSummaryResponse.from(it) })
 
     @GetMapping("/categories/{categoryId}/products")
-    fun listByCategory(
+    fun getProductsByCategory(
         @PathVariable categoryId: Long,
         @RequestParam(defaultValue = "LATEST") sort: ProductSort,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): SingleResponse<PageResponse<ProductSummaryResponse>> =
-        SingleResponse(PageResponse.from(products.findOnSaleByCategory(categoryId, sort, page, size)) { ProductSummaryResponse.from(it) })
+        SingleResponse(PageResponse.from(productService.getProductsByCategory(categoryId, sort, page, size)) { ProductSummaryResponse.from(it) })
 
     @GetMapping("/brands/{brandId}/products")
-    fun listByBrand(
+    fun getProductsByBrand(
         @PathVariable brandId: Long,
         @RequestParam(defaultValue = "LATEST") sort: ProductSort,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): SingleResponse<PageResponse<ProductSummaryResponse>> =
-        SingleResponse(PageResponse.from(products.findOnSaleByBrand(brandId, sort, page, size)) { ProductSummaryResponse.from(it) })
+        SingleResponse(PageResponse.from(productService.getProductsByBrand(brandId, sort, page, size)) { ProductSummaryResponse.from(it) })
 
     @GetMapping("/products/{productId}")
-    fun detail(@PathVariable productId: Long): SingleResponse<ProductDetailResponse> =
-        SingleResponse(ProductDetailResponse.from(products.findOnSaleById(productId)))
+    fun getProduct(@PathVariable productId: Long): SingleResponse<ProductDetailResponse> =
+        SingleResponse(ProductDetailResponse.from(productService.getProduct(productId)))
 }

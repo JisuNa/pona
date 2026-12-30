@@ -8,17 +8,17 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class MemberService(
-    private val members: MemberRepository,
+    private val memberRepository: MemberRepository,
 ) {
     @Transactional
-    fun create(email: Email, name: String, passwordHash: String) = members.create(email, name, passwordHash)
+    fun addMember(email: Email, name: String, passwordHash: String) = memberRepository.create(email, name, passwordHash)
 
     @Transactional(readOnly = true)
-    fun findByEmail(email: Email): Member? = members.findByEmail(email)
+    fun getMemberByEmail(email: Email): Member? = memberRepository.findByEmail(email)
 
     @Transactional(readOnly = true)
-    fun findById(id: Long): Member? = members.findById(id)
+    fun getMember(id: Long): Member? = memberRepository.findById(id)
 
     @Transactional
-    fun delete(id: Long): Boolean = members.delete(id)
+    fun deleteMember(id: Long): Boolean = memberRepository.delete(id)
 }
