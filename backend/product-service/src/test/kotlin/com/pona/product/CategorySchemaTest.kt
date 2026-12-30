@@ -21,10 +21,10 @@ class CategorySchemaTest {
     @BeforeEach
     fun setUp() {
         Flyway.configure().dataSource(dataSource).load().migrate()
-        jdbcTemplate.update("DELETE FROM products")
-        jdbcTemplate.update("DELETE FROM categories ORDER BY id DESC")
-        jdbcTemplate.update("DELETE FROM brands")
-        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
+        jdbcTemplate.update("DELETE FROM product")
+        jdbcTemplate.update("DELETE FROM category ORDER BY id DESC")
+        jdbcTemplate.update("DELETE FROM brand")
+        jdbcTemplate.update("INSERT INTO brand (id, name, description) VALUES (1, '브랜드', '설명')")
         insertCategory(1, null, "남성")
         insertCategory(2, null, "여성")
         insertCategory(11, 1, "상의")
@@ -53,17 +53,17 @@ class CategorySchemaTest {
     @Test
     fun `없는 카테고리로 상품을 등록할 수 없다`() {
         assertRejectedBy("fk_products_category") {
-            jdbcTemplate.update("INSERT INTO products (category_id, brand_id, name, description, status) VALUES (999, 1, '셔츠', '설명', 'ON_SALE')")
+            jdbcTemplate.update("INSERT INTO product (category_id, brand_id, name, description, status) VALUES (999, 1, '셔츠', '설명', 'ON_SALE')")
         }
     }
 
     @Test
     fun `하위 카테고리가 있는 카테고리는 삭제할 수 없다`() {
-        assertRejectedBy("fk_categories_parent") { jdbcTemplate.update("DELETE FROM categories WHERE id = 1") }
+        assertRejectedBy("fk_categories_parent") { jdbcTemplate.update("DELETE FROM category WHERE id = 1") }
     }
 
     private fun insertCategory(id: Long, parentId: Long?, name: String) = jdbcTemplate.update(
-        "INSERT INTO categories (id, parent_id, name, sort_order) VALUES (?, ?, ?, 0)",
+        "INSERT INTO category (id, parent_id, name, sort_order) VALUES (?, ?, ?, 0)",
         id, parentId, name,
     )
 

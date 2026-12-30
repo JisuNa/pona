@@ -86,7 +86,7 @@ class ProductSkuRepositoryAdapter(
     override fun adjustStock(id: Long, delta: Int): Boolean = entityManager
         .createNativeQuery(
             """
-            UPDATE product_skus SET stock = stock + :delta
+            UPDATE product_sku SET stock = stock + :delta
             WHERE id = :id AND stock >= -:delta AND stock <= 2147483647 - :delta
             """,
         )

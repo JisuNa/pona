@@ -14,7 +14,7 @@ import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 
 @Entity
-@Table(name = "product_skus")
+@Table(name = "product_sku")
 class ProductSkuEntity(
     val skuCode: String,
     val price: Long,
@@ -22,7 +22,7 @@ class ProductSkuEntity(
     val stock: Int,
     val optionKey: String,
     @ElementCollection
-    @CollectionTable(name = "product_sku_option_values", joinColumns = [JoinColumn(name = "sku_id")])
+    @CollectionTable(name = "product_sku_option_value", joinColumns = [JoinColumn(name = "sku_id")])
     @OrderBy("optionGroupId")
     val optionValues: List<ProductSkuOptionValue> = emptyList(),
 ) {

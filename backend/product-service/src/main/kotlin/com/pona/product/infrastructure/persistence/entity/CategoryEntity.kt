@@ -8,7 +8,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.Table
 
 @Entity
-@Table(name = "categories")
+@Table(name = "category")
 class CategoryEntity(
     val parentId: Long?,
     val name: String,

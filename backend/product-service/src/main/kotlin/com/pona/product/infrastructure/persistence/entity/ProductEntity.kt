@@ -13,7 +13,7 @@ import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 
 @Entity
-@Table(name = "products")
+@Table(name = "product")
 class ProductEntity(
     val categoryId: Long,
     val brandId: Long,

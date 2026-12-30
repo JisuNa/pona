@@ -23,14 +23,14 @@ class CategoryReadIntegrationTest(
 ) {
     @BeforeEach
     fun setUp() {
-        jdbcTemplate.update("DELETE FROM categories ORDER BY id DESC")
+        jdbcTemplate.update("DELETE FROM category ORDER BY id DESC")
     }
 
     @Test
     fun `카테고리를 3단계 트리로 표시 순서와 식별자 순서대로 조회한다`() {
         jdbcTemplate.update(
             """
-            INSERT INTO categories (id, parent_id, name, sort_order)
+            INSERT INTO category (id, parent_id, name, sort_order)
             VALUES (1, NULL, '여성', 1), (2, NULL, '남성', 0), (3, NULL, '아동', 1),
                    (11, 1, '하의', 1), (12, 1, '상의', 0), (13, 1, '신발', 1),
                    (121, 12, '셔츠', 0)

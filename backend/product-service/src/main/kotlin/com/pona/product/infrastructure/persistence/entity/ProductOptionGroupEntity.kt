@@ -12,7 +12,7 @@ import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 
 @Entity
-@Table(name = "product_option_groups")
+@Table(name = "product_option_group")
 class ProductOptionGroupEntity(
     val name: String,
     @OneToMany(cascade = [CascadeType.PERSIST])
