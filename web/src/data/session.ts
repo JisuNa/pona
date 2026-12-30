@@ -1,16 +1,25 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { fetchMember } from './api'
 import { loginHref } from './navigation'
 
 export type Session = { name: string; email: string }
 
-// Placeholder sign-in state until the member API is wired in: Login writes the 'session' cookie, sign-out deletes it.
-// Signed-out visitors go to login, like live /account.
+export const ACCESS_COOKIE = 'access_token'
+export const REFRESH_COOKIE = 'refresh_token'
+// The backend's default refresh token lifetime (the API doesn't return it). A token that expires earlier is rejected on refresh.
+export const REFRESH_MAX_AGE = 14 * 24 * 60 * 60
+
+export const tokenCookie = (maxAge: number) =>
+  ({ httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge }) as const
+
+// The signed-in member. Signed-out visitors go to login; a gateway failure throws (error.tsx).
 export async function getSession(): Promise<Session> {
-  const value = (await cookies()).get('session')?.value
-  try {
-    const s = value ? JSON.parse(value) : null
-    if (typeof s?.name === 'string' && typeof s?.email === 'string') return s
-  } catch {}
-  redirect(loginHref)
+  const store = await cookies()
+  const accessToken = store.get(ACCESS_COOKIE)?.value
+  // proxy.ts leaves only the refresh token when the gateway could not answer.
+  if (!accessToken && store.get(REFRESH_COOKIE)?.value) throw new Error('Token refresh failed')
+  const member = accessToken ? await fetchMember(accessToken) : null
+  if (!member) redirect(loginHref)
+  return { name: member.name, email: member.email }
 }
