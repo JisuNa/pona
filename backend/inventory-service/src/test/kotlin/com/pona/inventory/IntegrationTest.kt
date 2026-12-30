@@ -12,7 +12,7 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.post
 import org.testcontainers.mysql.MySQLContainer
 
-@SpringBootTest
+@SpringBootTest(properties = ["spring.jpa.hibernate.ddl-auto=validate"])
 @AutoConfigureMockMvc
 abstract class IntegrationTest {
     @Autowired
