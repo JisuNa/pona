@@ -27,9 +27,11 @@ export async function signUp(form: FormData): Promise<AuthResult> {
   if (code === 'INVALID_INPUT') {
     return { error: 'Check your details: the name needs a letter or number, the email must be valid, and the password must be 8+ characters (72 bytes at most).' }
   }
-  if (code !== '200.1') return { error: ERRORS[code] ?? UNAVAILABLE }
+  // The account may exist even when the response was lost, or when a retry finds the email taken: signing in settles it.
   const { error } = await signIn(form)
-  return error ? { created: true, error: "Your account was created, but we couldn't sign you in. Please sign in." } : {}
+  if (!error) return {}
+  if (code === '200.1') return { created: true, error: "Your account was created, but we couldn't sign you in. Please sign in." }
+  return { error: ERRORS[code] ?? UNAVAILABLE }
 }
 
 export async function signOut() {
