@@ -81,7 +81,7 @@ class InventoryRepositoryAdapter(
         .executeUpdate() == 1
 
     private fun exists(skuId: Long): Boolean =
-        entityManager.find(InventoryEntity::class.java, skuId, LockModeType.PESSIMISTIC_READ) != null
+        entityManager.find(InventoryEntity::class.java, skuId) != null
 
     private fun findQuantity(skuId: Long): Long = entityManager
         .createQuery("SELECT i.quantity FROM InventoryEntity i WHERE i.skuId = :skuId", Long::class.javaObjectType)

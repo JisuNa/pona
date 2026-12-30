@@ -4,7 +4,6 @@ import com.pona.inventory.domain.model.InventoryOrderStatus
 import com.pona.inventory.domain.repository.InventoryOrderRepository
 import com.pona.inventory.infrastructure.persistence.entity.InventoryOrderEntity
 import jakarta.persistence.EntityManager
-import jakarta.persistence.LockModeType
 import org.springframework.stereotype.Repository
 
 @Repository
@@ -29,7 +28,7 @@ class InventoryOrderRepositoryAdapter(
     }
 
     override fun findStatus(orderId: Long): InventoryOrderStatus =
-        entityManager.find(InventoryOrderEntity::class.java, orderId, LockModeType.PESSIMISTIC_READ).status
+        entityManager.find(InventoryOrderEntity::class.java, orderId).status
 
     override fun updateStatus(orderId: Long, from: InventoryOrderStatus, to: InventoryOrderStatus): Boolean = entityManager
         .createQuery("UPDATE InventoryOrderEntity o SET o.status = :to WHERE o.orderId = :orderId AND o.status = :from")
