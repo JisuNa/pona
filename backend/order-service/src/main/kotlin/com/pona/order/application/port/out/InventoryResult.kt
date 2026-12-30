@@ -1,7 +1,9 @@
 package com.pona.order.application.port.out
 
-enum class StockDeductionResult {
-    DEDUCTED,
+enum class InventoryResult {
+    DECREASED,
     REJECTED,
+    RESTORED,
+    CANCELLED,
     UNKNOWN,
 }

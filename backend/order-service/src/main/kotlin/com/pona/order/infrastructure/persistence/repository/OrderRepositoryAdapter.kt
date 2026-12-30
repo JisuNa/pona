@@ -8,6 +8,7 @@ import com.pona.order.domain.model.OrderStatus
 import com.pona.order.domain.model.OrderSummary
 import com.pona.order.domain.model.PageQuery
 import com.pona.order.domain.model.PageResult
+import com.pona.order.domain.model.StockItem
 import com.pona.order.domain.repository.OrderRepository
 import com.pona.order.domain.vo.IdempotencyKey
 import com.pona.order.infrastructure.persistence.entity.OrderEntity
@@ -15,6 +16,7 @@ import com.pona.order.infrastructure.persistence.entity.OrderShippingAddressEnti
 import com.pona.order.infrastructure.persistence.entity.QOrderEntity.Companion.orderEntity
 import com.pona.order.infrastructure.persistence.entity.QOrderItemEmbeddable
 import com.querydsl.core.Tuple
+import com.querydsl.core.types.dsl.Expressions
 import com.querydsl.jpa.JPAExpressions
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.EntityManager
@@ -69,6 +71,34 @@ class OrderRepositoryAdapter(
         .fetchOne()
         ?.let { toDetail(it) }
 
+    override fun findStockItems(id: Long): List<StockItem> = queryFactory.select(item.skuId, item.quantity)
+        .from(orderEntity)
+        .join(orderEntity.items, item)
+        .where(orderEntity.id.eq(id))
+        .fetch()
+        .map { StockItem(checkNotNull(it.get(item.skuId)), checkNotNull(it.get(item.quantity))) }
+
+    override fun findExpiredIds(now: Instant, limit: Long): List<Long> = queryFactory.select(orderEntity.id)
+        .from(orderEntity)
+        .where(orderEntity.status.`in`(EXPIRABLE_STATUSES), orderEntity.paymentExpiresAt.loe(now))
+        .orderBy(orderEntity.paymentExpiresAt.asc(), orderEntity.id.asc())
+        .limit(limit)
+        .fetch()
+        .filterNotNull()
+
+    override fun findRetryableIds(status: OrderStatus, expiresAfter: Instant?, limit: Long): List<Long> = queryFactory
+        .select(orderEntity.id)
+        .from(orderEntity)
+        .where(
+            orderEntity.status.eq(status),
+            orderEntity.updatedAt.loe(retryBefore),
+            expiresAfter?.let { orderEntity.paymentExpiresAt.gt(it) },
+        )
+        .orderBy(orderEntity.updatedAt.asc(), orderEntity.id.asc())
+        .limit(limit)
+        .fetch()
+        .filterNotNull()
+
     @Transactional
     override fun save(order: Order): OrderSummary {
         val entity = OrderEntity.from(order)
@@ -82,9 +112,36 @@ class OrderRepositoryAdapter(
     }
 
     @Transactional
-    override fun updateStatus(id: Long, from: OrderStatus, to: OrderStatus): Boolean = queryFactory.update(orderEntity)
+    override fun updateStatus(id: Long, from: OrderStatus, to: OrderStatus, expiresAfter: Instant?): Boolean = queryFactory
+        .update(orderEntity)
         .set(orderEntity.status, to)
-        .where(orderEntity.id.eq(id), orderEntity.status.eq(from))
+        .where(
+            orderEntity.id.eq(id),
+            orderEntity.status.eq(from),
+            expiresAfter?.let { orderEntity.paymentExpiresAt.gt(it) },
+        )
+        .execute() == 1L
+
+    @Transactional
+    override fun updateExpiredToRestorePending(id: Long, now: Instant): Boolean = queryFactory.update(orderEntity)
+        .set(orderEntity.status, OrderStatus.RESTORE_PENDING)
+        .where(
+            orderEntity.id.eq(id),
+            orderEntity.status.`in`(EXPIRABLE_STATUSES),
+            orderEntity.paymentExpiresAt.loe(now),
+        )
+        .execute() == 1L
+
+    @Transactional
+    override fun claimRetry(id: Long, status: OrderStatus, expiresAfter: Instant?): Boolean = queryFactory
+        .update(orderEntity)
+        .set(orderEntity.updatedAt, databaseNow)
+        .where(
+            orderEntity.id.eq(id),
+            orderEntity.status.eq(status),
+            orderEntity.updatedAt.loe(retryBefore),
+            expiresAfter?.let { orderEntity.paymentExpiresAt.gt(it) },
+        )
         .execute() == 1L
 
     private fun toDetail(order: OrderEntity): OrderDetail {
@@ -117,5 +174,9 @@ class OrderRepositoryAdapter(
         const val IDEMPOTENCY_KEY_CONSTRAINT = "uk_order_member_id_idempotency_key"
         val representativeItem = QOrderItemEmbeddable("representativeItem")
         val item = QOrderItemEmbeddable("item")
+        val EXPIRABLE_STATUSES = listOf(OrderStatus.STOCK_PENDING, OrderStatus.PENDING_PAYMENT)
+        val databaseNow = Expressions.dateTimeTemplate(Instant::class.java, "current_timestamp")
+        val retryBefore =
+            Expressions.dateTimeTemplate(Instant::class.java, "timestampadd(second, -5, current_timestamp)")
     }
 }

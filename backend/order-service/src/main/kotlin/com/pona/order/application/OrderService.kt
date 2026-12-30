@@ -1,7 +1,6 @@
 package com.pona.order.application
 
 import com.pona.order.application.port.out.ProductClient
-import com.pona.order.application.port.out.StockDeductionResult
 import com.pona.order.domain.exception.BaseException
 import com.pona.order.domain.exception.DuplicateOrderException
 import com.pona.order.domain.exception.ErrorCode
@@ -9,10 +8,10 @@ import com.pona.order.domain.model.NewOrder
 import com.pona.order.domain.model.Order
 import com.pona.order.domain.model.OrderDetail
 import com.pona.order.domain.model.OrderListItem
-import com.pona.order.domain.model.OrderStatus
 import com.pona.order.domain.model.OrderSummary
 import com.pona.order.domain.model.PageQuery
 import com.pona.order.domain.model.PageResult
+import com.pona.order.domain.model.StockItem
 import com.pona.order.domain.repository.OrderRepository
 import com.pona.order.domain.vo.IdempotencyKey
 import org.springframework.stereotype.Service
@@ -24,6 +23,7 @@ import java.time.ZoneId
 class OrderService(
     private val orders: OrderRepository,
     private val products: ProductClient,
+    private val stocks: OrderStockService,
 ) {
     fun addOrder(memberId: Long, idempotencyKey: IdempotencyKey, order: NewOrder): OrderSummary {
         getExistingOrder(memberId, idempotencyKey, order)?.let { return it }
@@ -33,12 +33,8 @@ class OrderService(
         } catch (e: DuplicateOrderException) {
             return getExistingOrder(memberId, idempotencyKey, order) ?: throw e
         }
-        val status = when (products.deductStock(saved.id, order.items)) {
-            StockDeductionResult.DEDUCTED -> OrderStatus.PENDING_PAYMENT
-            StockDeductionResult.REJECTED -> OrderStatus.STOCK_REJECTED
-            StockDeductionResult.UNKNOWN -> return saved
-        }
-        check(orders.updateStatus(saved.id, OrderStatus.STOCK_PENDING, status)) { "주문 ${saved.id}의 상태가 이미 변경되었습니다" }
+        val status = stocks.decreaseStock(saved.id, order.items.map { StockItem(it.skuId, it.quantity) })
+            ?: return getOrder(memberId, saved.id).summary
         return saved.copy(status = status)
     }
 
