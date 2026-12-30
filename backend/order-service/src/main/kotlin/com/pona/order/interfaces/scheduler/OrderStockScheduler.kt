@@ -6,12 +6,12 @@ import org.springframework.stereotype.Component
 
 @Component
 class OrderStockScheduler(
-    private val stocks: OrderStockService,
+    private val orderStockService: OrderStockService,
 ) {
     @Scheduled(fixedDelay = 5000)
     fun processOrderStocks() {
-        stocks.expireOrders()
-        stocks.retryStockDecreases()
-        stocks.retryStockRestores()
+        orderStockService.expireOrders()
+        orderStockService.retryStockDecreases()
+        orderStockService.retryStockRestores()
     }
 }

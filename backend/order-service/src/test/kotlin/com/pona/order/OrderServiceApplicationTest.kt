@@ -20,7 +20,7 @@ import java.time.Duration
 @MockitoBean(types = [OrderStockService::class])
 class OrderServiceApplicationTest(
     @Autowired private val jdbc: JdbcTemplate,
-    @Autowired private val scheduledTasks: ScheduledTaskHolder,
+    @Autowired private val scheduledTaskHolder: ScheduledTaskHolder,
 ) {
     @Test
     fun `컨텍스트가 기동되고 주문 테이블 마이그레이션이 적용된다`() {
@@ -38,7 +38,7 @@ class OrderServiceApplicationTest(
 
     @Test
     fun `재고 스케줄러는 끝난 뒤 5초를 쉬고 다시 실행한다`() {
-        val task = scheduledTasks.scheduledTasks.single().task as FixedDelayTask
+        val task = scheduledTaskHolder.scheduledTasks.single().task as FixedDelayTask
 
         assertEquals(Duration.ofSeconds(5), task.intervalDuration)
     }

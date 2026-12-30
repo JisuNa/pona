@@ -21,25 +21,25 @@ import java.time.ZoneId
 
 @Service
 class OrderService(
-    private val orders: OrderRepository,
-    private val products: ProductClient,
-    private val stocks: OrderStockService,
+    private val orderRepository: OrderRepository,
+    private val productClient: ProductClient,
+    private val orderStockService: OrderStockService,
 ) {
     fun addOrder(memberId: Long, idempotencyKey: IdempotencyKey, order: NewOrder): OrderSummary {
         getExistingOrder(memberId, idempotencyKey, order)?.let { return it }
-        val skus = products.getSkus(order.items.map { it.skuId })
+        val skus = productClient.getSkus(order.items.map { it.skuId })
         val saved = try {
-            orders.save(Order.of(memberId, idempotencyKey, order, skus, Instant.now()))
+            orderRepository.save(Order.of(memberId, idempotencyKey, order, skus, Instant.now()))
         } catch (e: DuplicateOrderException) {
             return getExistingOrder(memberId, idempotencyKey, order) ?: throw e
         }
-        val status = stocks.decreaseStock(saved.id, order.items.map { StockItem(it.skuId, it.quantity) })
+        val status = orderStockService.decreaseStock(saved.id, order.items.map { StockItem(it.skuId, it.quantity) })
             ?: return getOrder(memberId, saved.id).summary
         return saved.copy(status = status)
     }
 
     fun getOrders(memberId: Long, from: LocalDate?, to: LocalDate?, query: PageQuery): PageResult<OrderListItem> {
-        val result = orders.findAll(
+        val result = orderRepository.findAll(
             memberId,
             from?.atStartOfDay(ORDER_DATE_ZONE)?.toInstant(),
             to?.plusDays(1)?.atStartOfDay(ORDER_DATE_ZONE)?.toInstant(),
@@ -50,12 +50,12 @@ class OrderService(
     }
 
     fun getOrder(memberId: Long, orderId: Long): OrderDetail {
-        val order = orders.findById(memberId, orderId) ?: throw BaseException(ErrorCode.ORDER_NOT_FOUND)
+        val order = orderRepository.findById(memberId, orderId) ?: throw BaseException(ErrorCode.ORDER_NOT_FOUND)
         return order.copy(summary = order.summary.asOf(Instant.now()))
     }
 
     private fun getExistingOrder(memberId: Long, idempotencyKey: IdempotencyKey, order: NewOrder): OrderSummary? {
-        val existing = orders.findByIdempotencyKey(memberId, idempotencyKey) ?: return null
+        val existing = orderRepository.findByIdempotencyKey(memberId, idempotencyKey) ?: return null
         if (!order.hasSameContent(existing)) throw BaseException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT)
         return existing.summary.asOf(Instant.now())
     }

@@ -46,14 +46,14 @@ import java.util.concurrent.TimeUnit
 @MockitoBean(types = [OrderStockScheduler::class])
 class OrderStockIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
-    @Autowired private val jdbc: JdbcTemplate,
-    @Autowired private val orders: OrderRepository,
-    @Autowired private val inventories: InventoryClient,
-    @Autowired private val stocks: OrderStockService,
+    @Autowired private val jdbcTemplate: JdbcTemplate,
+    @Autowired private val orderRepository: OrderRepository,
+    @Autowired private val inventoryClient: InventoryClient,
+    @Autowired private val orderStockService: OrderStockService,
 ) {
     @BeforeEach
     fun setUp() {
-        listOf("order_shipping_address", "order_item", "`order`").forEach { jdbc.update("DELETE FROM $it") }
+        listOf("order_shipping_address", "order_item", "`order`").forEach { jdbcTemplate.update("DELETE FROM $it") }
         calls.clear()
         respond = { reply(it, 500, "{}") }
     }
@@ -99,7 +99,7 @@ class OrderStockIntegrationTest(
         addOrder(1, "RESTORE_PENDING", expired = true)
 
         create().andExpectStatus("STOCK_PENDING")
-        stocks.retryStockRestores()
+        orderStockService.retryStockRestores()
 
         assertEquals("RESTORE_PENDING", statusOf(1))
         assertEquals(2, calls.size)
@@ -149,7 +149,7 @@ class OrderStockIntegrationTest(
     @Test
     fun `기한이 지난 뒤 받은 차감 결과는 반영하지 않고 만료 단계에서 복구한다`() {
         respond = {
-            jdbc.update("UPDATE `order` SET payment_expires_at = '2026-01-01 00:00:00'")
+            jdbcTemplate.update("UPDATE `order` SET payment_expires_at = '2026-01-01 00:00:00'")
             reply(it, 200, result("DECREASED"))
         }
         create().andExpectStatus("STOCK_PENDING")
@@ -166,7 +166,7 @@ class OrderStockIntegrationTest(
     @Test
     fun `차감을 요청하는 동안 만료 처리가 끝난 주문은 다시 읽어 만료로 응답한다`() {
         respond = {
-            jdbc.update("UPDATE `order` SET status = 'EXPIRED'")
+            jdbcTemplate.update("UPDATE `order` SET status = 'EXPIRED'")
             reply(it, 200, result("CANCELLED"))
         }
 
@@ -223,13 +223,13 @@ class OrderStockIntegrationTest(
     @CsvSource("STOCK_PENDING, false", "RESTORE_PENDING, true")
     fun `마지막 변경 후 5초가 지나지 않은 주문은 고르지도 차지하지도 않는다`(status: OrderStatus, expired: Boolean) {
         addOrder(1, status.name, expired, updatedSecondsAgo = 2)
-        assertEquals(emptyList<Long>(), orders.findRetryableIds(status, null, 20))
-        assertFalse(orders.claimRetry(1, status, null))
+        assertEquals(emptyList<Long>(), orderRepository.findRetryableIds(status, null, 20))
+        assertFalse(orderRepository.claimRetry(1, status, null))
 
         makeRetryable(1)
-        assertEquals(listOf(1L), orders.findRetryableIds(status, null, 20))
-        assertTrue(orders.claimRetry(1, status, null))
-        assertFalse(orders.claimRetry(1, status, null))
+        assertEquals(listOf(1L), orderRepository.findRetryableIds(status, null, 20))
+        assertTrue(orderRepository.claimRetry(1, status, null))
+        assertFalse(orderRepository.claimRetry(1, status, null))
     }
 
     @Test
@@ -237,35 +237,35 @@ class OrderStockIntegrationTest(
         addOrder(1, "STOCK_PENDING")
         val expiresAt = Instant.parse("2027-03-01T00:00:00.000001Z")
         val before = expiresAt.minusNanos(1000)
-        jdbc.update("UPDATE `order` SET payment_expires_at = '2027-03-01 00:00:00.000001', updated_at = updated_at")
+        jdbcTemplate.update("UPDATE `order` SET payment_expires_at = '2027-03-01 00:00:00.000001', updated_at = updated_at")
 
-        assertEquals(emptyList<Long>(), orders.findExpiredIds(before, 20))
-        assertFalse(orders.updateExpiredToRestorePending(1, before))
-        assertEquals(listOf(1L), orders.findRetryableIds(OrderStatus.STOCK_PENDING, before, 20))
+        assertEquals(emptyList<Long>(), orderRepository.findExpiredIds(before, 20))
+        assertFalse(orderRepository.updateExpiredToRestorePending(1, before))
+        assertEquals(listOf(1L), orderRepository.findRetryableIds(OrderStatus.STOCK_PENDING, before, 20))
 
-        assertEquals(listOf(1L), orders.findExpiredIds(expiresAt, 20))
-        assertEquals(emptyList<Long>(), orders.findRetryableIds(OrderStatus.STOCK_PENDING, expiresAt, 20))
-        assertFalse(orders.claimRetry(1, OrderStatus.STOCK_PENDING, expiresAt))
-        assertFalse(orders.updateStatus(1, OrderStatus.STOCK_PENDING, OrderStatus.PENDING_PAYMENT, expiresAt))
+        assertEquals(listOf(1L), orderRepository.findExpiredIds(expiresAt, 20))
+        assertEquals(emptyList<Long>(), orderRepository.findRetryableIds(OrderStatus.STOCK_PENDING, expiresAt, 20))
+        assertFalse(orderRepository.claimRetry(1, OrderStatus.STOCK_PENDING, expiresAt))
+        assertFalse(orderRepository.updateStatus(1, OrderStatus.STOCK_PENDING, OrderStatus.PENDING_PAYMENT, expiresAt))
 
-        assertTrue(orders.claimRetry(1, OrderStatus.STOCK_PENDING, before))
-        assertTrue(orders.updateStatus(1, OrderStatus.STOCK_PENDING, OrderStatus.PENDING_PAYMENT, before))
-        assertTrue(orders.updateExpiredToRestorePending(1, expiresAt))
+        assertTrue(orderRepository.claimRetry(1, OrderStatus.STOCK_PENDING, before))
+        assertTrue(orderRepository.updateStatus(1, OrderStatus.STOCK_PENDING, OrderStatus.PENDING_PAYMENT, before))
+        assertTrue(orderRepository.updateExpiredToRestorePending(1, expiresAt))
     }
 
     @Test
     fun `고른 뒤 차지하기 전에 기한이 지나면 차감하지 않는다`() {
         addOrder(1, "STOCK_PENDING")
-        val expiring = object : OrderRepository by orders {
+        val expiring = object : OrderRepository by orderRepository {
             override fun findRetryableIds(status: OrderStatus, expiresAfter: Instant?, limit: Long): List<Long> =
-                orders.findRetryableIds(status, expiresAfter, limit).also {
-                    jdbc.update(
+                orderRepository.findRetryableIds(status, expiresAfter, limit).also {
+                    jdbcTemplate.update(
                         "UPDATE `order` SET payment_expires_at = '2026-01-01 00:00:00', updated_at = updated_at",
                     )
                 }
         }
 
-        OrderStockService(expiring, inventories).retryStockDecreases()
+        OrderStockService(expiring, inventoryClient).retryStockDecreases()
 
         assertEquals("STOCK_PENDING", statusOf(1))
         assertTrue(calls.isEmpty())
@@ -289,18 +289,18 @@ class OrderStockIntegrationTest(
             reply(it, 200, result(result))
         }
         val barrier = CyclicBarrier(2)
-        val overlapping = object : OrderRepository by orders {
+        val overlapping = object : OrderRepository by orderRepository {
             override fun findExpiredIds(now: Instant, limit: Long): List<Long> =
-                orders.findExpiredIds(now, limit).also { barrier.await(10, TimeUnit.SECONDS) }
+                orderRepository.findExpiredIds(now, limit).also { barrier.await(10, TimeUnit.SECONDS) }
 
             override fun findRetryableIds(status: OrderStatus, expiresAfter: Instant?, limit: Long): List<Long> =
-                orders.findRetryableIds(status, expiresAfter, limit).also { barrier.await(10, TimeUnit.SECONDS) }
+                orderRepository.findRetryableIds(status, expiresAfter, limit).also { barrier.await(10, TimeUnit.SECONDS) }
         }
 
         Executors.newFixedThreadPool(2).use { executor ->
             List(2) {
                 CompletableFuture.runAsync(
-                    { OrderStockScheduler(OrderStockService(overlapping, inventories)).processOrderStocks() },
+                    { OrderStockScheduler(OrderStockService(overlapping, inventoryClient)).processOrderStocks() },
                     executor,
                 )
             }.forEach { it.join() }
@@ -323,7 +323,7 @@ class OrderStockIntegrationTest(
         assertEquals("STOCK_PENDING", statusOf(1))
         assertEquals("PENDING_PAYMENT", statusOf(2))
         assertEquals(listOf("/internal/orders/1/decrease", "/internal/orders/2/decrease"), calls.map { it.first })
-        assertFalse(orders.claimRetry(1, OrderStatus.STOCK_PENDING, null))
+        assertFalse(orderRepository.claimRetry(1, OrderStatus.STOCK_PENDING, null))
     }
 
     @Test
@@ -331,14 +331,14 @@ class OrderStockIntegrationTest(
         addOrder(1, "STOCK_PENDING", updatedSecondsAgo = 20)
         addOrder(2, "STOCK_PENDING", updatedSecondsAgo = 10)
         respondWith("DECREASED")
-        val failing = object : OrderRepository by orders {
+        val failing = object : OrderRepository by orderRepository {
             override fun findStockItems(id: Long): List<StockItem> {
                 check(id != 1L) { "조회 실패" }
-                return orders.findStockItems(id)
+                return orderRepository.findStockItems(id)
             }
         }
 
-        OrderStockService(failing, inventories).retryStockDecreases()
+        OrderStockService(failing, inventoryClient).retryStockDecreases()
 
         assertEquals("STOCK_PENDING", statusOf(1))
         assertEquals("PENDING_PAYMENT", statusOf(2))
@@ -355,24 +355,24 @@ class OrderStockIntegrationTest(
         respond = {
             if (it.requestURI.path.contains("/21/")) reply(it, 200, result("RESTORED")) else reply(it, 500, "{}")
         }
-        jdbc.update("UPDATE `order` SET updated_at = updated_at - INTERVAL 5 SECOND")
+        jdbcTemplate.update("UPDATE `order` SET updated_at = updated_at - INTERVAL 5 SECOND")
         runScheduler()
 
         assertEquals("/internal/orders/21/restore", calls.first().first)
         assertEquals("EXPIRED", statusOf(21))
     }
 
-    private fun runScheduler() = OrderStockScheduler(stocks).processOrderStocks()
+    private fun runScheduler() = OrderStockScheduler(orderStockService).processOrderStocks()
 
     private fun addOrder(id: Long, status: String, expired: Boolean = false, updatedSecondsAgo: Int = 10) {
-        jdbc.update(
+        jdbcTemplate.update(
             """
             INSERT INTO `order` (id, member_id, idempotency_key, total_amount, status, payment_expires_at, updated_at)
             VALUES (?, 1, ?, 1000, ?, UTC_TIMESTAMP(6) + INTERVAL ? MINUTE, CURRENT_TIMESTAMP(6) - INTERVAL ? SECOND)
             """,
             id, "key-$id", status, if (expired) -1 else 10, updatedSecondsAgo,
         )
-        jdbc.update(
+        jdbcTemplate.update(
             """
             INSERT INTO order_item (order_id, sku_id, sku_code, product_id, product_name, brand_id, brand_name,
                                     selected_options, unit_price, quantity)
@@ -383,14 +383,14 @@ class OrderStockIntegrationTest(
     }
 
     private fun makeRetryable(id: Long) =
-        jdbc.update("UPDATE `order` SET updated_at = CURRENT_TIMESTAMP(6) - INTERVAL 5 SECOND WHERE id = ?", id)
+        jdbcTemplate.update("UPDATE `order` SET updated_at = CURRENT_TIMESTAMP(6) - INTERVAL 5 SECOND WHERE id = ?", id)
 
     private fun orderId(): Long = checkNotNull(
-        jdbc.queryForObject("SELECT id FROM `order` WHERE idempotency_key = ?", Long::class.java, KEY),
+        jdbcTemplate.queryForObject("SELECT id FROM `order` WHERE idempotency_key = ?", Long::class.java, KEY),
     )
 
     private fun statusOf(id: Long): String? =
-        jdbc.queryForObject("SELECT status FROM `order` WHERE id = ?", String::class.java, id)
+        jdbcTemplate.queryForObject("SELECT status FROM `order` WHERE id = ?", String::class.java, id)
 
     private fun create(): ResultActionsDsl = mockMvc.post("/orders") {
         header("X-Member-Id", 1)
