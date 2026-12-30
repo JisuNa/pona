@@ -2,7 +2,9 @@ package com.pona.order
 
 import com.pona.order.application.OrderStockService
 import com.pona.order.application.port.out.InventoryClient
+import com.pona.order.application.port.out.ProductClient
 import com.pona.order.domain.model.OrderStatus
+import com.pona.order.domain.model.OrderableSku
 import com.pona.order.domain.model.StockItem
 import com.pona.order.domain.repository.OrderRepository
 import com.pona.order.interfaces.scheduler.OrderStockScheduler
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.mockito.BDDMockito.given
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
@@ -51,9 +54,13 @@ class OrderStockIntegrationTest(
     @Autowired private val inventoryClient: InventoryClient,
     @Autowired private val orderStockService: OrderStockService,
 ) {
+    @MockitoBean
+    private lateinit var productClient: ProductClient
+
     @BeforeEach
     fun setUp() {
         listOf("order_shipping_address", "order_item", "`order`").forEach { jdbcTemplate.update("DELETE FROM $it") }
+        given(productClient.getSkus(listOf(42, 7))).willReturn(listOf(sku(42), sku(7)))
         calls.clear()
         respond = { reply(it, 500, "{}") }
     }
@@ -448,6 +455,9 @@ class OrderStockIntegrationTest(
             server.stop(0)
             executor.shutdownNow()
         }
+
+        private fun sku(id: Long) =
+            OrderableSku(id, true, "SKU-$id", 3, "상품 $id", null, 1, "포나", emptyList(), 18000)
 
         private fun respondWith(status: String) {
             respond = { reply(it, 200, result(status)) }
