@@ -16,10 +16,12 @@ export const tokenCookie = (maxAge: number) =>
 // The signed-in member. Signed-out visitors go to login; a gateway failure throws (error.tsx).
 export async function getSession(): Promise<Session> {
   const store = await cookies()
+  // Sign-out deletes both cookies, but a refresh still in flight can put the access token back: without a refresh token, it doesn't count.
+  if (!store.get(REFRESH_COOKIE)?.value) redirect(loginHref)
   const accessToken = store.get(ACCESS_COOKIE)?.value
   // proxy.ts leaves only the refresh token when the gateway could not answer.
-  if (!accessToken && store.get(REFRESH_COOKIE)?.value) throw new Error('Token refresh failed')
-  const member = accessToken ? await fetchMember(accessToken) : null
+  if (!accessToken) throw new Error('Token refresh failed')
+  const member = await fetchMember(accessToken)
   if (!member) redirect(loginHref)
   return { name: member.name, email: member.email }
 }
