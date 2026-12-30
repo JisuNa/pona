@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import SignOut from '../components/account/SignOut'
 import { ChevronRightSvg, Logo } from '../components/layout/shared'
+import { signOut } from '../data/authActions'
 import type { Session } from '../data/session'
 
 const FONT = "[font-family:-apple-system,system-ui,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif] [&_*]:[font-family:inherit]"
@@ -21,7 +21,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]['tab']
 
 // Customer account (live: Shopify-hosted /account/orders and /account/profile): own header, side nav, 640px column.
-// Actions without a backend API (edit, addresses, marketing, sign out of all devices) are disabled; sign-out only clears the placeholder session.
+// Actions without a backend API (edit, addresses, marketing, sign out of all devices) are disabled.
 export default function Account({ tab, session }: { tab: Tab; session: Session }) {
   return (
     <div className={`fixed inset-0 flex flex-col overflow-y-auto bg-white text-[14px] leading-[18.9px] tracking-normal text-black ${FONT}`}>
@@ -142,7 +142,11 @@ function Profile({ session }: { session: Session }) {
         </div>
       </section>
       <div className="mt-[8px] flex items-center gap-[19px]">
-        <SignOut className={`${OUTLINE} h-[39px] px-[16px]`}>Sign out</SignOut>
+        <form action={signOut}>
+          <button type="submit" className={`${OUTLINE} h-[39px] px-[16px]`}>
+            Sign out
+          </button>
+        </form>
         <button type="button" disabled className="border-0 bg-transparent p-0 text-[14px] leading-[18.9px] text-[#121212] disabled:cursor-default disabled:opacity-40">
           Sign out of all devices
         </button>

@@ -1,24 +1,27 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Logo } from '../components/layout/shared'
+import { signIn, signUp, type AuthResult } from '../data/authActions'
 
 const FONT = "[font-family:-apple-system,system-ui,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif] [&_*]:[font-family:inherit]"
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[#121212]'
 const SOCIAL = `${FOCUS} flex h-[49px] flex-1 items-center justify-center rounded-[12px] border border-solid border-[#dedede] bg-white disabled:cursor-default disabled:opacity-40`
 const FIELD = 'flex h-[49px] items-center rounded-[12px] border border-solid border-[#dedede] bg-white focus-within:border-[#121212]'
 const INPUT = 'h-full min-w-0 flex-1 rounded-[12px] border-0 bg-transparent px-[10px] text-[14px] leading-[18.9px] text-black outline-none placeholder:text-[#707070] focus:shadow-none'
-const BUTTON = `${FOCUS} mt-[4px] flex h-[50px] w-full cursor-pointer items-center justify-center rounded-[12px] border-0 bg-[#121212] text-[16px] leading-[22px] font-medium text-white`
+const BUTTON = `${FOCUS} mt-[4px] flex h-[50px] w-full cursor-pointer items-center justify-center rounded-[12px] border-0 bg-[#121212] text-[16px] leading-[22px] font-medium text-white disabled:cursor-default disabled:opacity-40`
 const LINK = `${FOCUS} cursor-pointer border-0 bg-transparent p-0 text-[#121212] underline`
 
 // Email sign-in and sign-up, matching the member API (POST /auth/login, POST /members). Shop/Google/Facebook are disabled.
-// Nothing is sent until the API is wired in: submit stores a placeholder session cookie and goes home.
+// method="post" keeps the password out of the URL if the form is submitted before hydration.
 // Fixed to the viewport, so the body padding reserved for the store header doesn't apply.
 export default function Login() {
   const router = useRouter()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [error, setError] = useState('')
+  const [pending, startTransition] = useTransition()
   const signup = mode === 'signup'
 
   return (
@@ -64,14 +67,19 @@ export default function Login() {
         <form
           key={mode}
           className="flex flex-col gap-[10px]"
+          method="post"
           onSubmit={(e) => {
             e.preventDefault()
-            // Placeholder session read by data/session.ts; sign-in has no name field, so the email's local part stands in.
             const form = new FormData(e.currentTarget)
-            const email = String(form.get('email'))
-            const name = String(form.get('name') ?? email.split('@')[0])
-            document.cookie = `session=${encodeURIComponent(JSON.stringify({ name, email }))}; path=/; samesite=lax`
-            router.push('/')
+            setError('')
+            startTransition(async () => {
+              const result: AuthResult = await (signup ? signUp : signIn)(form).catch(() => ({ error: 'Could not reach the server. Please reload the page and try again.' }))
+              startTransition(() => {
+                if (result.created) setMode('signin')
+                if (result.error) setError(result.error)
+                else router.push('/')
+              })
+            })
           }}
         >
           {signup && (
@@ -94,13 +102,26 @@ export default function Login() {
               minLength={signup ? 8 : undefined}
             />
           </div>
-          <button type="submit" className={BUTTON}>
+          {error && (
+            <p role="alert" className="m-0 text-palette-red-600">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={pending} className={BUTTON}>
             {signup ? 'Create account' : 'Sign in'}
           </button>
         </form>
         <p className="m-0 mt-[14px] text-center text-[rgba(0,0,0,0.56)]">
           {signup ? 'Already have an account? ' : "Don't have an account? "}
-          <button type="button" className={LINK} onClick={() => setMode(signup ? 'signin' : 'signup')}>
+          <button
+            type="button"
+            disabled={pending}
+            className={LINK}
+            onClick={() => {
+              setMode(signup ? 'signin' : 'signup')
+              setError('')
+            }}
+          >
             {signup ? 'Sign in' : 'Create account'}
           </button>
         </p>
