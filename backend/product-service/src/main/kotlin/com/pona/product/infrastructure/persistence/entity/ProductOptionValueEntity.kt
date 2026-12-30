@@ -9,7 +9,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.Table
 
 @Entity
-@Table(name = "product_option_values")
+@Table(name = "product_option_value")
 class ProductOptionValueEntity(
     val name: String,
     val imageUrl: String?,

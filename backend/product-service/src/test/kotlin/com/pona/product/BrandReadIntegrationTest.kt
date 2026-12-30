@@ -23,12 +23,12 @@ class BrandReadIntegrationTest(
 ) {
     @BeforeEach
     fun setUp() {
-        jdbcTemplate.update("DELETE FROM brands")
+        jdbcTemplate.update("DELETE FROM brand")
     }
 
     @Test
     fun `인증 없이 브랜드를 이름 오름차순으로 조회한다`() {
-        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (1, '다온', '설명'), (2, '가온', '설명'), (3, '나온', '설명')")
+        jdbcTemplate.update("INSERT INTO brand (id, name, description) VALUES (1, '다온', '설명'), (2, '가온', '설명'), (3, '나온', '설명')")
         mockMvc.get("/brands").andExpect {
             status { isOk() }
             jsonPath("$.code") { value("200.1") }

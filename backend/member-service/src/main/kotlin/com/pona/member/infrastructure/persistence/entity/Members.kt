@@ -6,7 +6,7 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.javatime.CurrentDateTime
 import org.jetbrains.exposed.v1.javatime.datetime
 
-object Members : Table("members") {
+object Members : Table("member") {
     val id = ulong("id").autoIncrement().comment("회원 식별자")
     val email = varchar("email", Email.MAX_LENGTH).comment("로그인에 사용하는 이메일 주소(소문자로 저장)").uniqueIndex("uk_members_email")
     val name = varchar("name", Member.NAME_MAX_LENGTH).comment("회원 이름")

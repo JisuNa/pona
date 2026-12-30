@@ -31,40 +31,40 @@ class ProductSkuAdminIntegrationTest(
     @BeforeEach
     fun setUp() {
         listOf(
-            "product_sku_option_values", "product_skus", "product_option_values", "product_option_groups", "products",
+            "product_sku_option_value", "product_sku", "product_option_value", "product_option_group", "product",
         ).forEach { jdbcTemplate.update("DELETE FROM $it") }
-        jdbcTemplate.update("DELETE FROM categories ORDER BY id DESC")
-        jdbcTemplate.update("DELETE FROM brands")
-        jdbcTemplate.update("INSERT INTO brands (id, name, description) VALUES (1, '브랜드', '설명')")
+        jdbcTemplate.update("DELETE FROM category ORDER BY id DESC")
+        jdbcTemplate.update("DELETE FROM brand")
+        jdbcTemplate.update("INSERT INTO brand (id, name, description) VALUES (1, '브랜드', '설명')")
         jdbcTemplate.update(
             """
-            INSERT INTO categories (id, parent_id, name, sort_order)
+            INSERT INTO category (id, parent_id, name, sort_order)
             VALUES (1, NULL, '메이크업', 0), (10, 1, '베이스', 0), (100, 10, '쿠션', 0), (20, NULL, '향수', 1)
             """,
         )
         jdbcTemplate.update(
             """
-            INSERT INTO products (id, category_id, brand_id, name, description, status)
+            INSERT INTO product (id, category_id, brand_id, name, description, status)
             VALUES (1, 100, 1, '커버 쿠션', '설명', 'HIDDEN'), (2, 20, 1, '100% 향수', '설명', 'ON_SALE')
             """,
         )
-        jdbcTemplate.update("INSERT INTO product_option_groups (id, product_id, name) VALUES (1, 1, '색상'), (2, 1, '용량')")
+        jdbcTemplate.update("INSERT INTO product_option_group (id, product_id, name) VALUES (1, 1, '색상'), (2, 1, '용량')")
         jdbcTemplate.update(
             """
-            INSERT INTO product_option_values (id, option_group_id, name, sort_order)
+            INSERT INTO product_option_value (id, option_group_id, name, sort_order)
             VALUES (1, 2, '50ml', 0), (2, 1, '01호', 0), (3, 1, '02호', 1)
             """,
         )
         jdbcTemplate.update(
             """
-            INSERT INTO product_skus (id, product_id, sku_code, price, status, stock, option_key)
+            INSERT INTO product_sku (id, product_id, sku_code, price, status, stock, option_key)
             VALUES (11, 1, 'CUSHION-01', 18000, 'ON_SALE', 10, '1-2'), (12, 1, 'CUSHION-02', 18000, 'STOPPED', 0, '1-3'),
                    (21, 2, 'PERFUME', 50000, 'ON_SALE', 5, '')
             """,
         )
         jdbcTemplate.update(
             """
-            INSERT INTO product_sku_option_values (sku_id, option_group_id, option_value_id)
+            INSERT INTO product_sku_option_value (sku_id, option_group_id, option_value_id)
             VALUES (11, 1, 2), (11, 2, 1), (12, 1, 3), (12, 2, 1)
             """,
         )
@@ -195,7 +195,7 @@ class ProductSkuAdminIntegrationTest(
         send(HttpMethod.POST, "/admin/skus/$id/stock-adjustments", """{"delta": $delta}""")
 
     private fun sku(id: Long): List<String> =
-        jdbcTemplate.queryForMap("SELECT sku_code, price, status, stock FROM product_skus WHERE id = ?", id).values.map { it.toString() }
+        jdbcTemplate.queryForMap("SELECT sku_code, price, status, stock FROM product_sku WHERE id = ?", id).values.map { it.toString() }
 
     companion object {
         @Container
