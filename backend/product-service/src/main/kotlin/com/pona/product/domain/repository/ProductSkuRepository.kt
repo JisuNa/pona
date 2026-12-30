@@ -1,6 +1,7 @@
 package com.pona.product.domain.repository
 
 import com.pona.product.domain.model.NewProductSku
+import com.pona.product.domain.model.OrderSku
 import com.pona.product.domain.model.PageQuery
 import com.pona.product.domain.model.PageResult
 import com.pona.product.domain.model.ProductSkuInfo
@@ -11,6 +12,8 @@ interface ProductSkuRepository {
     fun findStocks(productId: Long?, keyword: String?, query: PageQuery): PageResult<ProductSkuStock>
 
     fun findStock(id: Long): Int?
+
+    fun getSkus(skuIds: List<Long>): List<OrderSku>
 
     fun create(productId: Long, sku: NewProductSku, valueIdsByGroupId: Map<Long, Long>): Long
 

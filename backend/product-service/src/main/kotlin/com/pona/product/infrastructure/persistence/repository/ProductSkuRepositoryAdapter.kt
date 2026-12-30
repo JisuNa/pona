@@ -1,17 +1,22 @@
 package com.pona.product.infrastructure.persistence.repository
 
 import com.pona.product.domain.model.NewProductSku
+import com.pona.product.domain.model.OrderSku
 import com.pona.product.domain.model.PageQuery
 import com.pona.product.domain.model.PageResult
 import com.pona.product.domain.model.ProductSkuInfo
 import com.pona.product.domain.model.ProductSkuStatus
 import com.pona.product.domain.model.ProductSkuStock
 import com.pona.product.domain.repository.ProductSkuRepository
+import com.pona.product.domain.vo.SelectedOption
 import com.pona.product.infrastructure.persistence.entity.ProductEntity
 import com.pona.product.infrastructure.persistence.entity.ProductSkuEntity
+import com.pona.product.infrastructure.persistence.entity.QBrandEntity.Companion.brandEntity
 import com.pona.product.infrastructure.persistence.entity.QProductEntity.Companion.productEntity
+import com.pona.product.infrastructure.persistence.entity.QProductOptionGroupEntity.Companion.productOptionGroupEntity
 import com.pona.product.infrastructure.persistence.entity.QProductOptionValueEntity.Companion.productOptionValueEntity
 import com.pona.product.infrastructure.persistence.entity.QProductSkuEntity.Companion.productSkuEntity
+import com.pona.product.infrastructure.persistence.entity.QProductSkuOptionValue.Companion.productSkuOptionValue
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.EntityManager
 import org.springframework.stereotype.Repository
@@ -61,6 +66,51 @@ class ProductSkuRepositoryAdapter(
         .from(productSkuEntity)
         .where(productSkuEntity.id.eq(id))
         .fetchOne()
+
+    override fun getSkus(skuIds: List<Long>): List<OrderSku> = queryFactory
+        .select(
+            productSkuEntity.id,
+            productSkuEntity.skuCode,
+            productSkuEntity.price,
+            productSkuEntity.status,
+            productEntity.id,
+            productEntity.name,
+            productEntity.imageUrl,
+            productEntity.status,
+            brandEntity.id,
+            brandEntity.name,
+            productOptionGroupEntity.name,
+            productOptionValueEntity.name,
+        )
+        .from(productEntity)
+        .join(productEntity.skus, productSkuEntity)
+        .join(brandEntity).on(brandEntity.id.eq(productEntity.brandId))
+        .leftJoin(productSkuEntity.optionValues, productSkuOptionValue)
+        .leftJoin(productOptionGroupEntity).on(productOptionGroupEntity.id.eq(productSkuOptionValue.optionGroupId))
+        .leftJoin(productOptionValueEntity).on(productOptionValueEntity.id.eq(productSkuOptionValue.optionValueId))
+        .where(productSkuEntity.id.`in`(skuIds))
+        .orderBy(productOptionGroupEntity.id.asc())
+        .fetch()
+        .groupBy { checkNotNull(it.get(productSkuEntity.id)) }
+        .map { (skuId, rows) ->
+            val row = rows.first()
+            OrderSku(
+                skuId,
+                checkNotNull(row.get(productSkuEntity.skuCode)),
+                checkNotNull(row.get(productSkuEntity.price)),
+                checkNotNull(row.get(productSkuEntity.status)),
+                checkNotNull(row.get(productEntity.id)),
+                checkNotNull(row.get(productEntity.name)),
+                row.get(productEntity.imageUrl),
+                checkNotNull(row.get(productEntity.status)),
+                checkNotNull(row.get(brandEntity.id)),
+                checkNotNull(row.get(brandEntity.name)),
+                rows.mapNotNull { option ->
+                    option.get(productOptionGroupEntity.name)
+                        ?.let { SelectedOption(it, checkNotNull(option.get(productOptionValueEntity.name))) }
+                },
+            )
+        }
 
     override fun create(productId: Long, sku: NewProductSku, valueIdsByGroupId: Map<Long, Long>): Long =
         translateConstraintViolation {
