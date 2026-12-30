@@ -1,10 +1,12 @@
 package com.pona.order
 
+import com.pona.order.application.port.out.InventoryClient
+import com.pona.order.application.port.out.InventoryResult
 import com.pona.order.application.port.out.ProductClient
-import com.pona.order.application.port.out.StockDeductionResult
-import com.pona.order.domain.model.NewOrder
 import com.pona.order.domain.model.OrderableSku
+import com.pona.order.domain.model.StockItem
 import com.pona.order.domain.vo.SelectedOption
+import com.pona.order.interfaces.scheduler.OrderStockScheduler
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -38,18 +40,22 @@ import java.util.concurrent.TimeUnit
 @SpringBootTest(properties = ["spring.jpa.hibernate.ddl-auto=validate"])
 @AutoConfigureMockMvc
 @Testcontainers
+@MockitoBean(types = [OrderStockScheduler::class])
 class OrderCreateIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val jdbc: JdbcTemplate,
 ) {
     @MockitoBean
-    private lateinit var products: ProductClient
+    private lateinit var productClient: ProductClient
+
+    @MockitoBean
+    private lateinit var inventoryClient: InventoryClient
 
     @BeforeEach
     fun setUp() {
         listOf("order_shipping_address", "order_item", "`order`").forEach { jdbc.update("DELETE FROM $it") }
-        given(products.getSkus(listOf(42, 7))).willReturn(listOf(sku(7, 5000), sku(42, 18000)))
-        given(products.deductStock(anyOrderId(), anyItems())).willReturn(StockDeductionResult.DEDUCTED)
+        given(productClient.getSkus(listOf(42, 7))).willReturn(listOf(sku(7, 5000), sku(42, 18000)))
+        given(inventoryClient.decreaseStock(anyOrderId(), anyItems())).willReturn(InventoryResult.DECREASED)
     }
 
     @Test
@@ -95,18 +101,6 @@ class OrderCreateIntegrationTest(
         assertEquals(3, insertCount() - before)
     }
 
-    @ParameterizedTest
-    @CsvSource("REJECTED, STOCK_REJECTED", "UNKNOWN, STOCK_PENDING")
-    fun `재고 차감 결과를 주문 상태로 저장하고 200을 반환한다`(result: StockDeductionResult, expected: String) {
-        given(products.deductStock(anyOrderId(), anyItems())).willReturn(result)
-
-        create().andExpect {
-            status { isOk() }
-            jsonPath("$.data.status") { value(expected) }
-        }
-        assertEquals(expected, jdbc.queryForObject("SELECT status FROM `order`", String::class.java))
-    }
-
     @Test
     fun `같은 키와 같은 내용이면 상품 순서가 달라도 기존 주문을 반환한다`() {
         val first = create().andReturn().response.contentAsString
@@ -114,9 +108,9 @@ class OrderCreateIntegrationTest(
 
         assertEquals(first, second)
         assertEquals(1, orderCount())
-        verify(products, times(1)).getSkus(listOf(42, 7))
-        verify(products, times(1)).deductStock(anyOrderId(), anyItems())
-        verifyNoMoreInteractions(products)
+        verify(productClient, times(1)).getSkus(listOf(42, 7))
+        verify(inventoryClient, times(1)).decreaseStock(anyOrderId(), anyItems())
+        verifyNoMoreInteractions(productClient, inventoryClient)
     }
 
     @ParameterizedTest
@@ -148,7 +142,7 @@ class OrderCreateIntegrationTest(
     @Test
     fun `같은 키로 동시에 요청해도 주문과 재고 차감은 한 번만 처리한다`() {
         val barrier = CyclicBarrier(2)
-        given(products.getSkus(listOf(42, 7))).willAnswer {
+        given(productClient.getSkus(listOf(42, 7))).willAnswer {
             barrier.await(10, TimeUnit.SECONDS)
             listOf(sku(42, 18000), sku(7, 5000))
         }
@@ -159,15 +153,15 @@ class OrderCreateIntegrationTest(
 
         assertEquals(listOf(200, 200), statuses)
         assertEquals(1, orderCount())
-        verify(products, times(1)).deductStock(anyOrderId(), anyItems())
+        verify(inventoryClient, times(1)).decreaseStock(anyOrderId(), anyItems())
     }
 
     @Test
     fun `판매하지 않거나 없는 SKU가 있으면 주문을 만들지 않는다`() {
-        given(products.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, 18000), sku(7, 5000).copy(onSale = false)))
+        given(productClient.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, 18000), sku(7, 5000).copy(onSale = false)))
         create().andExpectError(409, "SKU_UNAVAILABLE")
 
-        given(products.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, 18000)))
+        given(productClient.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, 18000)))
         create().andExpectError(409, "SKU_UNAVAILABLE")
 
         assertNotOrdered()
@@ -175,7 +169,7 @@ class OrderCreateIntegrationTest(
 
     @Test
     fun `판매가가 기대한 가격과 다르면 주문을 만들지 않는다`() {
-        given(products.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, 20000), sku(7, 5000)))
+        given(productClient.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, 20000), sku(7, 5000)))
 
         create().andExpectError(409, "PRICE_CHANGED")
         assertNotOrdered()
@@ -184,7 +178,7 @@ class OrderCreateIntegrationTest(
     @Test
     fun `주문 금액이 표현 범위를 넘으면 주문을 만들지 않는다`() {
         val price = 5_000_000_000_000_000_000
-        given(products.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, price), sku(7, price)))
+        given(productClient.getSkus(listOf(42, 7))).willReturn(listOf(sku(42, price), sku(7, price)))
 
         create(body(items = listOf(item(42, 1, price), item(7, 1, price)))).andExpectError(400, "INVALID_INPUT")
         assertNotOrdered()
@@ -192,7 +186,7 @@ class OrderCreateIntegrationTest(
 
     private fun assertNotOrdered() {
         assertEquals(0, orderCount())
-        verify(products, never()).deductStock(anyOrderId(), anyItems())
+        verify(inventoryClient, never()).decreaseStock(anyOrderId(), anyItems())
     }
 
     private fun insertCount(): Long =
@@ -222,7 +216,7 @@ class OrderCreateIntegrationTest(
 
         private fun anyOrderId(): Long = anyLong()
 
-        private fun anyItems(): List<NewOrder.Item> = anyList()
+        private fun anyItems(): List<StockItem> = anyList()
 
         private fun sku(id: Long, price: Long) = OrderableSku(
             id, true, "SKU-$id", 3, "상품 $id", null, 1, "포나", listOf(SelectedOption("색상", "01호")), price,

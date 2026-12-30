@@ -4,6 +4,7 @@ import com.pona.order.domain.model.Order
 import com.pona.order.domain.model.OrderStatus
 import com.pona.order.domain.model.OrderSummary
 import jakarta.persistence.CollectionTable
+import jakarta.persistence.Column
 import jakarta.persistence.ElementCollection
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -37,6 +38,10 @@ class OrderEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
+        protected set
+
+    @Column(insertable = false, updatable = false)
+    var updatedAt: Instant? = null
         protected set
 
     fun toDomain(): OrderSummary = OrderSummary(checkNotNull(id), status, totalAmount, paymentExpiresAt, createdAt)

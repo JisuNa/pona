@@ -7,6 +7,7 @@ import com.pona.order.domain.model.OrderStatus
 import com.pona.order.domain.model.OrderSummary
 import com.pona.order.domain.model.PageQuery
 import com.pona.order.domain.model.PageResult
+import com.pona.order.domain.model.StockItem
 import com.pona.order.domain.vo.IdempotencyKey
 import java.time.Instant
 
@@ -17,7 +18,17 @@ interface OrderRepository {
 
     fun findByIdempotencyKey(memberId: Long, idempotencyKey: IdempotencyKey): OrderDetail?
 
+    fun findStockItems(id: Long): List<StockItem>
+
+    fun findExpiredIds(now: Instant, limit: Long): List<Long>
+
+    fun findRetryableIds(status: OrderStatus, expiresAfter: Instant?, limit: Long): List<Long>
+
     fun save(order: Order): OrderSummary
 
-    fun updateStatus(id: Long, from: OrderStatus, to: OrderStatus): Boolean
+    fun updateStatus(id: Long, from: OrderStatus, to: OrderStatus, expiresAfter: Instant?): Boolean
+
+    fun updateExpiredToRestorePending(id: Long, now: Instant): Boolean
+
+    fun claimRetry(id: Long, status: OrderStatus, expiresAfter: Instant?): Boolean
 }

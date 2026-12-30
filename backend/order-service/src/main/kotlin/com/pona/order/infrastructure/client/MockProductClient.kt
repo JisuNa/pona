@@ -1,8 +1,6 @@
 package com.pona.order.infrastructure.client
 
 import com.pona.order.application.port.out.ProductClient
-import com.pona.order.application.port.out.StockDeductionResult
-import com.pona.order.domain.model.NewOrder
 import com.pona.order.domain.model.OrderableSku
 import org.springframework.stereotype.Component
 
@@ -22,7 +20,4 @@ class MockProductClient : ProductClient {
             unitPrice = 18000,
         )
     }
-
-    override fun deductStock(orderId: Long, items: List<NewOrder.Item>): StockDeductionResult =
-        StockDeductionResult.DEDUCTED
 }

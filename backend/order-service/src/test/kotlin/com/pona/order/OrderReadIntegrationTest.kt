@@ -1,5 +1,6 @@
 package com.pona.order
 
+import com.pona.order.interfaces.scheduler.OrderStockScheduler
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -10,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
@@ -21,6 +23,7 @@ import org.testcontainers.mysql.MySQLContainer
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
+@MockitoBean(types = [OrderStockScheduler::class])
 class OrderReadIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val jdbc: JdbcTemplate,
