@@ -8,6 +8,10 @@ spring:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/product
     username: ${PRODUCT_MYSQL_USER:product_app}
     password: ${PRODUCT_MYSQL_PASSWORD}
+  http:
+    clients:
+      connect-timeout: 1s
+      read-timeout: 3s
   jpa:
     open-in-view: false
     hibernate:
@@ -18,3 +22,7 @@ spring:
 
 inventory:
   url: ${INVENTORY_SERVICE_URL:http://inventory-service:8080}
+
+http-client:
+  max-connections: 10
+  connection-request-timeout: 1s
