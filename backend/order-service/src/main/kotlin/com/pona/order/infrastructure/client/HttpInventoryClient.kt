@@ -5,31 +5,23 @@ import com.pona.order.application.port.out.InventoryResult
 import com.pona.order.domain.model.StockItem
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.body
-import java.net.http.HttpClient
-import java.time.Duration
 
 @Component
 class HttpInventoryClient(
+    restClientBuilder: RestClient.Builder,
     @Value("\${inventory.url}") url: String,
 ) : InventoryClient {
-    private val client = RestClient.builder()
-        .baseUrl(url)
-        .requestFactory(
-            JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build())
-                .apply { setReadTimeout(READ_TIMEOUT) },
-        )
-        .build()
+    private val restClient = restClientBuilder.baseUrl(url).build()
 
     override fun decreaseStock(orderId: Long, items: List<StockItem>): InventoryResult =
-        getResult(orderId, client.post().uri(DECREASE_PATH, orderId).body(InventoryDecreaseRequest(items)))
+        getResult(orderId, restClient.post().uri(DECREASE_PATH, orderId).body(InventoryDecreaseRequest(items)))
 
     override fun restoreStock(orderId: Long): InventoryResult =
-        getResult(orderId, client.post().uri(RESTORE_PATH, orderId))
+        getResult(orderId, restClient.post().uri(RESTORE_PATH, orderId))
 
     private fun getResult(orderId: Long, request: RestClient.RequestHeadersSpec<*>): InventoryResult = try {
         request.retrieve().body<InventoryOrderResponse>()?.data?.status
@@ -42,8 +34,6 @@ class HttpInventoryClient(
     private companion object {
         const val DECREASE_PATH = "/internal/orders/{orderId}/decrease"
         const val RESTORE_PATH = "/internal/orders/{orderId}/restore"
-        val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(1)
-        val READ_TIMEOUT: Duration = Duration.ofSeconds(3)
         val log = LoggerFactory.getLogger(HttpInventoryClient::class.java)
     }
 }
