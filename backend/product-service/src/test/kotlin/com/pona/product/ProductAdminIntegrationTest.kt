@@ -1,6 +1,7 @@
 package com.pona.product
 
 import com.jayway.jsonpath.JsonPath
+import com.pona.product.application.port.out.InventoryClient
 import java.sql.DriverManager
 import java.util.concurrent.CompletableFuture
 import org.hamcrest.Matchers.contains
@@ -14,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
@@ -26,6 +28,7 @@ import org.testcontainers.mysql.MySQLContainer
 @SpringBootTest(properties = ["spring.jpa.hibernate.ddl-auto=validate"])
 @AutoConfigureMockMvc
 @Testcontainers
+@MockitoBean(types = [InventoryClient::class])
 class ProductAdminIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val jdbcTemplate: JdbcTemplate,
@@ -304,7 +307,8 @@ class ProductAdminIntegrationTest(
 
     @Test
     fun `재고 합계는 int 범위를 넘어도 정확하다`() {
-        create(PRODUCT.replace("\"stock\": 100", "\"stock\": 2147483647").replace("\"stock\": 0", "\"stock\": 2147483647")).id()
+        create().id()
+        jdbcTemplate.update("UPDATE product_sku SET stock = 2147483647")
         list().andExpect { jsonPath("$.data.items[0].stock") { value(4294967294L) } }
     }
 

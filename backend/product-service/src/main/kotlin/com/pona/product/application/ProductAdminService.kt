@@ -1,8 +1,10 @@
 package com.pona.product.application
 
+import com.pona.product.application.port.out.InventoryClient
 import com.pona.product.domain.exception.BaseException
 import com.pona.product.domain.exception.ErrorCode
 import com.pona.product.domain.exception.requireInput
+import com.pona.product.domain.model.InitialInventory
 import com.pona.product.domain.model.NewProduct
 import com.pona.product.domain.model.PageQuery
 import com.pona.product.domain.model.PageResult
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 class ProductAdminService(
     private val productRepository: ProductRepository,
     private val categoryRepository: CategoryRepository,
+    private val inventoryClient: InventoryClient,
 ) {
     @Transactional(readOnly = true)
     fun getProducts(categoryId: Long?, status: ProductStatus?, keyword: String?, page: Int, size: Int): PageResult<ProductAdminSummary> {
@@ -35,7 +38,9 @@ class ProductAdminService(
     fun addProduct(product: NewProduct): Long {
         requireOptionNames(product.optionGroups, emptyList())
         categoryRepository.findTree().requireLeaf(product.info.categoryId)
-        return productRepository.create(product)
+        val id = productRepository.create(product)
+        inventoryClient.addInventories(getProduct(id).skus.map { InitialInventory(it.id, it.stock) })
+        return id
     }
 
     @Transactional

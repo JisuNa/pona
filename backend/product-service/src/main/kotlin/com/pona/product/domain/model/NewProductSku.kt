@@ -8,6 +8,10 @@ class NewProductSku(
     val status: ProductSkuStatus,
 ) {
     init {
-        requireInput(stock >= 0, "재고는 0 이상이어야 합니다")
+        requireInput(stock in 0..MAX_STOCK, "재고는 0~${MAX_STOCK}이어야 합니다")
+    }
+
+    companion object {
+        private const val MAX_STOCK = 1_000_000_000
     }
 }
