@@ -5,13 +5,10 @@ import com.pona.order.application.port.out.InventoryResult
 import com.pona.order.domain.model.StockItem
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.body
-import java.net.http.HttpClient
-import java.time.Duration
 
 @Component
 class HttpInventoryClient(
@@ -19,10 +16,7 @@ class HttpInventoryClient(
 ) : InventoryClient {
     private val client = RestClient.builder()
         .baseUrl(url)
-        .requestFactory(
-            JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build())
-                .apply { setReadTimeout(READ_TIMEOUT) },
-        )
+        .requestFactory(httpRequestFactory())
         .build()
 
     override fun decreaseStock(orderId: Long, items: List<StockItem>): InventoryResult =
@@ -42,8 +36,6 @@ class HttpInventoryClient(
     private companion object {
         const val DECREASE_PATH = "/internal/orders/{orderId}/decrease"
         const val RESTORE_PATH = "/internal/orders/{orderId}/restore"
-        val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(1)
-        val READ_TIMEOUT: Duration = Duration.ofSeconds(3)
         val log = LoggerFactory.getLogger(HttpInventoryClient::class.java)
     }
 }

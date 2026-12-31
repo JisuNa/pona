@@ -6,13 +6,10 @@ import com.pona.order.domain.exception.ErrorCode
 import com.pona.order.domain.model.OrderableSku
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.body
-import java.net.http.HttpClient
-import java.time.Duration
 
 @Component
 class HttpProductClient(
@@ -20,10 +17,7 @@ class HttpProductClient(
 ) : ProductClient {
     private val client = RestClient.builder()
         .baseUrl(url)
-        .requestFactory(
-            JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build())
-                .apply { setReadTimeout(READ_TIMEOUT) },
-        )
+        .requestFactory(httpRequestFactory())
         .build()
 
     override fun getSkus(skuIds: List<Long>): List<OrderableSku> = try {
@@ -36,8 +30,6 @@ class HttpProductClient(
 
     private companion object {
         const val LOOKUP_PATH = "/internal/skus/lookup"
-        val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(1)
-        val READ_TIMEOUT: Duration = Duration.ofSeconds(3)
         val log = LoggerFactory.getLogger(HttpProductClient::class.java)
     }
 }
