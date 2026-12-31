@@ -15,13 +15,13 @@ class HttpInventoryClient(
     restClientBuilder: RestClient.Builder,
     @Value("\${inventory.url}") url: String,
 ) : InventoryClient {
-    private val client = restClientBuilder.baseUrl(url).build()
+    private val restClient = restClientBuilder.baseUrl(url).build()
 
     override fun decreaseStock(orderId: Long, items: List<StockItem>): InventoryResult =
-        getResult(orderId, client.post().uri(DECREASE_PATH, orderId).body(InventoryDecreaseRequest(items)))
+        getResult(orderId, restClient.post().uri(DECREASE_PATH, orderId).body(InventoryDecreaseRequest(items)))
 
     override fun restoreStock(orderId: Long): InventoryResult =
-        getResult(orderId, client.post().uri(RESTORE_PATH, orderId))
+        getResult(orderId, restClient.post().uri(RESTORE_PATH, orderId))
 
     private fun getResult(orderId: Long, request: RestClient.RequestHeadersSpec<*>): InventoryResult = try {
         request.retrieve().body<InventoryOrderResponse>()?.data?.status

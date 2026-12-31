@@ -16,10 +16,10 @@ class HttpProductClient(
     restClientBuilder: RestClient.Builder,
     @Value("\${product.url}") url: String,
 ) : ProductClient {
-    private val client = restClientBuilder.baseUrl(url).build()
+    private val restClient = restClientBuilder.baseUrl(url).build()
 
     override fun getSkus(skuIds: List<Long>): List<OrderableSku> = try {
-        client.post().uri(LOOKUP_PATH).body(SkuLookupRequest(skuIds)).retrieve().body<SkuLookupResponse>()?.data?.items
+        restClient.post().uri(LOOKUP_PATH).body(SkuLookupRequest(skuIds)).retrieve().body<SkuLookupResponse>()?.data?.items
             ?: throw RestClientException("상품 응답 본문이 없습니다")
     } catch (e: RestClientException) {
         log.error("주문할 상품 정보를 조회하지 못했습니다: {}", e.message)
