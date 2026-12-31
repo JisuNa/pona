@@ -55,9 +55,13 @@ async fn counted_upstream(calls: Arc<AtomicUsize>) -> String {
                     async move {
                     let member_id = request.headers().get("x-member-id").map(|v| v.to_str().unwrap().to_owned());
                     let authorization = request.headers().get("authorization").map(|v| v.to_str().unwrap().to_owned());
+                    let idempotency_key = request.headers().get("idempotency-key").map(|v| v.to_str().unwrap().to_owned());
                     let path = request.uri().path_and_query().unwrap().as_str().to_owned();
                     let sent = request.into_body().collect().await.unwrap().to_bytes();
-                    let body = json!({ "path": path, "memberId": member_id, "authorization": authorization, "body": String::from_utf8_lossy(&sent) });
+                    let mut body = json!({ "path": path, "memberId": member_id, "authorization": authorization, "body": String::from_utf8_lossy(&sent) });
+                    if let Some(key) = idempotency_key {
+                        body["idempotencyKey"] = key.into();
+                    }
                     Ok::<_, Infallible>(Response::new(Full::new(Bytes::from(body.to_string()))))
                     }
                 }),
@@ -72,6 +76,7 @@ fn config(member_service_url: String, jwt_public_key: String) -> Config {
         addr: String::new(),
         member_service_url,
         product_service_url: "http://127.0.0.1:1".into(),
+        order_service_url: "http://127.0.0.1:1".into(),
         jwt_issuer: "issuer".into(),
         jwt_audience: "audience".into(),
         jwt_public_key,
@@ -87,7 +92,11 @@ fn protected_route(member_service_url: &str) -> RouteLocator {
 }
 
 async fn gateway(member_service_url: String) -> String {
-    let routes = route_locator(&member_service_url, &member_service_url);
+    let routes = route_locator(
+        &member_service_url,
+        &member_service_url,
+        &member_service_url,
+    );
     gateway_with(member_service_url, routes).await
 }
 
@@ -215,6 +224,13 @@ async fn production_routes_are_only_declared_routes() {
         ("GET", "/products/"),
         ("GET", "/products/1/"),
         ("GET", "/products/1/anything"),
+        ("PUT", "/orders"),
+        ("GET", "/orders/"),
+        ("POST", "/orders/1"),
+        ("DELETE", "/orders/1"),
+        ("GET", "/orders/1/"),
+        ("GET", "/orders/1/anything"),
+        ("POST", "/internal/orders/1/decrease"),
     ] {
         let (status, body) = send(method, format!("{url}{path}"), &headers, "").await;
         assert_eq!(
@@ -236,7 +252,7 @@ async fn product_routes_are_forwarded_to_product_service_without_token() {
     let product_calls = Arc::new(AtomicUsize::new(0));
     let member = counted_upstream(member_calls.clone()).await;
     let product = counted_upstream(product_calls.clone()).await;
-    let routes = route_locator(&member, &product);
+    let routes = route_locator(&member, &product, "http://127.0.0.1:1");
     let url = gateway_with(member, routes).await;
     for path in [
         "/categories",
@@ -261,7 +277,7 @@ async fn member_me_routes_are_forwarded_to_member_service_only_with_token() {
     let product_calls = Arc::new(AtomicUsize::new(0));
     let member = counted_upstream(member_calls.clone()).await;
     let product = counted_upstream(product_calls.clone()).await;
-    let routes = route_locator(&member, &product);
+    let routes = route_locator(&member, &product, "http://127.0.0.1:1");
     let url = gateway_with(member, routes).await;
     let authorization = token("audience", 600, &KEY);
     let headers = [
@@ -287,6 +303,46 @@ async fn member_me_routes_are_forwarded_to_member_service_only_with_token() {
     }
     assert_eq!(member_calls.load(Ordering::SeqCst), 2);
     assert_eq!(product_calls.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn order_routes_are_forwarded_to_order_service_only_with_token() {
+    let other_calls = Arc::new(AtomicUsize::new(0));
+    let order_calls = Arc::new(AtomicUsize::new(0));
+    let other = counted_upstream(other_calls.clone()).await;
+    let order = counted_upstream(order_calls.clone()).await;
+    let routes = route_locator(&other, &other, &order);
+    let url = gateway_with(other, routes).await;
+    let authorization = token("audience", 600, &KEY);
+    let headers = [
+        ("authorization", authorization.as_str()),
+        ("x-member-id", "1"),
+        ("idempotency-key", "key"),
+    ];
+    let requests = [
+        ("POST", "/orders", "payload"),
+        ("GET", "/orders?from=2026-12-01&page=1&size=2", ""),
+        ("GET", "/orders/1", ""),
+    ];
+    for (method, path, payload) in requests {
+        let (status, body) = send(method, format!("{url}{path}"), &headers[1..], payload).await;
+        assert_eq!(
+            (status, &body["code"]),
+            (401, &json!("UNAUTHORIZED")),
+            "{method} {path}"
+        );
+    }
+    assert_eq!(order_calls.load(Ordering::SeqCst), 0);
+    for (method, path, payload) in requests {
+        let (status, body) = send(method, format!("{url}{path}"), &headers, payload).await;
+        assert_eq!(status, 200, "{method} {path}");
+        assert_eq!(
+            body,
+            json!({ "path": path, "memberId": "7", "authorization": null, "body": payload, "idempotencyKey": "key" })
+        );
+    }
+    assert_eq!(order_calls.load(Ordering::SeqCst), 3);
+    assert_eq!(other_calls.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]

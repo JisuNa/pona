@@ -40,6 +40,7 @@ impl Gateway {
         for (name, url) in [
             ("MEMBER_SERVICE_URL", &config.member_service_url),
             ("PRODUCT_SERVICE_URL", &config.product_service_url),
+            ("ORDER_SERVICE_URL", &config.order_service_url),
         ] {
             let upstream: Uri = url
                 .parse()
@@ -256,7 +257,11 @@ fn security_web_filter_chain() -> SecurityWebFilterChain {
         .authenticated()
 }
 
-pub fn route_locator(member_service_url: &str, product_service_url: &str) -> RouteLocator {
+pub fn route_locator(
+    member_service_url: &str,
+    product_service_url: &str,
+    order_service_url: &str,
+) -> RouteLocator {
     RouteLocator::default()
         .route(|r| {
             r.method(Method::POST)
@@ -284,6 +289,16 @@ pub fn route_locator(member_service_url: &str, product_service_url: &str) -> Rou
                     "/products/{productId}",
                 ])
                 .uri(product_service_url)
+        })
+        .route(|r| {
+            r.method(Method::POST)
+                .path(&["/orders"])
+                .uri(order_service_url)
+        })
+        .route(|r| {
+            r.method(Method::GET)
+                .path(&["/orders", "/orders/{orderId}"])
+                .uri(order_service_url)
         })
 }
 

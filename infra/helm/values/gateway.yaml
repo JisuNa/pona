@@ -8,6 +8,8 @@ env:
     value: http://member-service:8080
   - name: PRODUCT_SERVICE_URL
     value: http://product-service:8080
+  - name: ORDER_SERVICE_URL
+    value: http://order-service:8080
   - name: JWT_ISSUER
     value: pona-member-service
   - name: JWT_AUDIENCE

@@ -2,6 +2,7 @@ pub struct Config {
     pub addr: String,
     pub member_service_url: String,
     pub product_service_url: String,
+    pub order_service_url: String,
     pub jwt_issuer: String,
     pub jwt_audience: String,
     pub jwt_public_key: String,
@@ -15,6 +16,9 @@ impl Config {
                 .trim_end_matches('/')
                 .to_owned(),
             product_service_url: required("PRODUCT_SERVICE_URL")
+                .trim_end_matches('/')
+                .to_owned(),
+            order_service_url: required("ORDER_SERVICE_URL")
                 .trim_end_matches('/')
                 .to_owned(),
             jwt_issuer: required("JWT_ISSUER"),
