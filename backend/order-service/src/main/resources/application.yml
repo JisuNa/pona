@@ -11,6 +11,10 @@ spring:
     hikari:
       data-source-properties:
         rewriteBatchedStatements: true
+  http:
+    clients:
+      connect-timeout: 1s
+      read-timeout: 3s
   jpa:
     open-in-view: false
     hibernate:
@@ -24,3 +28,7 @@ inventory:
 
 product:
   url: ${PRODUCT_SERVICE_URL:http://product-service:8080}
+
+http-client:
+  max-connections: 50
+  connection-request-timeout: 1s

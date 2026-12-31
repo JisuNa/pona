@@ -13,12 +13,10 @@ import org.springframework.web.client.body
 
 @Component
 class HttpProductClient(
+    restClientBuilder: RestClient.Builder,
     @Value("\${product.url}") url: String,
 ) : ProductClient {
-    private val client = RestClient.builder()
-        .baseUrl(url)
-        .requestFactory(httpRequestFactory())
-        .build()
+    private val client = restClientBuilder.baseUrl(url).build()
 
     override fun getSkus(skuIds: List<Long>): List<OrderableSku> = try {
         client.post().uri(LOOKUP_PATH).body(SkuLookupRequest(skuIds)).retrieve().body<SkuLookupResponse>()?.data?.items

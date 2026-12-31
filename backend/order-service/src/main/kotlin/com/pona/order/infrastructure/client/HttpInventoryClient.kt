@@ -12,12 +12,10 @@ import org.springframework.web.client.body
 
 @Component
 class HttpInventoryClient(
+    restClientBuilder: RestClient.Builder,
     @Value("\${inventory.url}") url: String,
 ) : InventoryClient {
-    private val client = RestClient.builder()
-        .baseUrl(url)
-        .requestFactory(httpRequestFactory())
-        .build()
+    private val client = restClientBuilder.baseUrl(url).build()
 
     override fun decreaseStock(orderId: Long, items: List<StockItem>): InventoryResult =
         getResult(orderId, client.post().uri(DECREASE_PATH, orderId).body(InventoryDecreaseRequest(items)))
