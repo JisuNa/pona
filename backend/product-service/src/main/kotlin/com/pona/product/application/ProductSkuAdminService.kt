@@ -1,8 +1,10 @@
 package com.pona.product.application
 
+import com.pona.product.application.port.out.InventoryClient
 import com.pona.product.domain.exception.BaseException
 import com.pona.product.domain.exception.ErrorCode
 import com.pona.product.domain.exception.requireInput
+import com.pona.product.domain.model.InitialInventory
 import com.pona.product.domain.model.NewProductSku
 import com.pona.product.domain.model.PageQuery
 import com.pona.product.domain.model.PageResult
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional
 class ProductSkuAdminService(
     private val productSkuRepository: ProductSkuRepository,
     private val productRepository: ProductRepository,
+    private val inventoryClient: InventoryClient,
 ) {
     @Transactional(readOnly = true)
     fun getSkuStocks(productId: Long?, keyword: String?, page: Int, size: Int): PageResult<ProductSkuStock> =
@@ -33,7 +36,9 @@ class ProductSkuAdminService(
             optionValueIds.size == product.optionGroups.size && valueIdsByGroupId.size == product.optionGroups.size,
             "상품의 옵션 종류마다 옵션값을 하나씩 골라야 합니다",
         )
-        return productSkuRepository.create(productId, sku, valueIdsByGroupId)
+        val id = productSkuRepository.create(productId, sku, valueIdsByGroupId)
+        inventoryClient.addInventories(listOf(InitialInventory(id, sku.stock)))
+        return id
     }
 
     @Transactional

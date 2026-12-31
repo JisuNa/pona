@@ -33,6 +33,7 @@ class ProductExceptionHandler {
             ErrorCode.INSUFFICIENT_STOCK,
             ErrorCode.STOCK_LIMIT_EXCEEDED,
             -> HttpStatus.CONFLICT
+            ErrorCode.INVENTORY_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE
         }
         return ResponseEntity.status(status).body(ErrorResponse(e.errorCode.name, e.message, status.value()))
     }
