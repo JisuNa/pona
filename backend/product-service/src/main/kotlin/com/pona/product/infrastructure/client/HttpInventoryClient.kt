@@ -15,11 +15,11 @@ class HttpInventoryClient(
     restClientBuilder: RestClient.Builder,
     @Value("\${inventory.url}") url: String,
 ) : InventoryClient {
-    private val client = restClientBuilder.baseUrl(url).build()
+    private val restClient = restClientBuilder.baseUrl(url).build()
 
     override fun addInventories(items: List<InitialInventory>) {
         try {
-            client.post().uri(ADD_PATH).body(InventoryAddRequest(items)).retrieve().toBodilessEntity()
+            restClient.post().uri(ADD_PATH).body(InventoryAddRequest(items)).retrieve().toBodilessEntity()
         } catch (e: RestClientException) {
             log.error("SKU {}의 초기 재고를 등록하지 못했습니다: {}", items.map { it.skuId }, e.message)
             throw BaseException(ErrorCode.INVENTORY_UNAVAILABLE)
