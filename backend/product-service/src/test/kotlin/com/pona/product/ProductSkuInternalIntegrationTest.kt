@@ -157,7 +157,7 @@ class ProductSkuInternalIntegrationTest(
     }
 
     @Test
-    fun `잘못된 요청은 공통 400 응답을 반환한다`() {
+    fun `읽을 수 없는 요청은 공통 400 응답을 반환한다`() {
         listOf(
             "",
             "{",
@@ -167,17 +167,28 @@ class ProductSkuInternalIntegrationTest(
             """{"skuIds": [null]}""",
             """{"skuIds": ["1"]}""",
             """{"skuIds": [1.5]}""",
-            """{"skuIds": []}""",
-            """{"skuIds": [0]}""",
-            """{"skuIds": [-1]}""",
-            """{"skuIds": [42, 42]}""",
-            """{"skuIds": ${(1..101).toList()}}""",
         ).forEach { body ->
             lookup(body).andExpect {
                 status { isBadRequest() }
                 jsonPath("$.code") { value("INVALID_INPUT") }
                 jsonPath("$.status") { value(400) }
                 jsonPath("$.message") { isNotEmpty() }
+            }
+        }
+    }
+
+    @Test
+    fun `SKU ID 목록이 규칙에 맞지 않으면 어긴 규칙을 알려 준다`() {
+        mapOf(
+            emptyList<Long>() to "SKU ID는 1~100개여야 합니다",
+            (1L..101L).toList() to "SKU ID는 1~100개여야 합니다",
+            listOf(0L, -1L) to "SKU ID는 1 이상이어야 합니다",
+            listOf(1L, 1L) to "SKU ID가 중복되었습니다",
+        ).forEach { (skuIds, message) ->
+            lookup(skuIds).andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("INVALID_INPUT") }
+                jsonPath("$.message") { value(message) }
             }
         }
     }

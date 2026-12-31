@@ -6,6 +6,7 @@ import com.pona.product.interfaces.web.response.ErrorResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -47,6 +48,13 @@ class ProductExceptionHandler {
     fun handle(e: MissingServletRequestParameterException): ResponseEntity<ErrorResponse> {
         val status = HttpStatus.BAD_REQUEST
         val message = "${e.parameterName} 값을 입력해야 합니다"
+        return ResponseEntity.status(status).body(ErrorResponse(ErrorCode.INVALID_INPUT.name, message, status.value()))
+    }
+
+    @ExceptionHandler
+    fun handle(e: MethodArgumentNotValidException): ResponseEntity<ErrorResponse> {
+        val status = HttpStatus.BAD_REQUEST
+        val message = e.bindingResult.fieldErrors.map { it.defaultMessage.orEmpty() }.distinct().joinToString(", ")
         return ResponseEntity.status(status).body(ErrorResponse(ErrorCode.INVALID_INPUT.name, message, status.value()))
     }
 
