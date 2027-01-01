@@ -19,8 +19,8 @@ import com.querydsl.core.Tuple
 import com.querydsl.core.types.dsl.Expressions
 import com.querydsl.jpa.JPAExpressions
 import com.querydsl.jpa.impl.JPAQueryFactory
-import jakarta.persistence.EntityManager
 import org.hibernate.exception.ConstraintViolationException
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -28,7 +28,8 @@ import java.time.Instant
 @Repository
 class OrderRepositoryAdapter(
     private val queryFactory: JPAQueryFactory,
-    private val entityManager: EntityManager,
+    private val orderJpaRepository: OrderJpaRepository,
+    private val orderShippingAddressJpaRepository: OrderShippingAddressJpaRepository,
 ) : OrderRepository {
     @Transactional(readOnly = true)
     override fun findAll(memberId: Long, from: Instant?, until: Instant?, query: PageQuery): PageResult<OrderListItem> {
@@ -101,13 +102,13 @@ class OrderRepositoryAdapter(
 
     @Transactional
     override fun save(order: Order): OrderSummary {
-        val entity = OrderEntity.from(order)
-        try {
-            entityManager.persist(entity)
-        } catch (e: ConstraintViolationException) {
-            throw if (e.constraintName?.substringAfterLast('.') == IDEMPOTENCY_KEY_CONSTRAINT) DuplicateOrderException(e) else e
+        val entity = try {
+            orderJpaRepository.save(OrderEntity.from(order))
+        } catch (e: DataIntegrityViolationException) {
+            val constraintName = (e.cause as? ConstraintViolationException)?.constraintName?.substringAfterLast('.')
+            throw if (constraintName == IDEMPOTENCY_KEY_CONSTRAINT) DuplicateOrderException(e) else e
         }
-        entityManager.persist(OrderShippingAddressEntity.from(checkNotNull(entity.id), order.shippingAddress))
+        orderShippingAddressJpaRepository.save(OrderShippingAddressEntity.from(checkNotNull(entity.id), order.shippingAddress))
         return entity.toDomain()
     }
 
@@ -145,7 +146,7 @@ class OrderRepositoryAdapter(
         .execute() == 1L
 
     private fun toDetail(order: OrderEntity): OrderDetail {
-        val address = entityManager.find(OrderShippingAddressEntity::class.java, order.id)
+        val address = orderShippingAddressJpaRepository.findById(checkNotNull(order.id)).orElseThrow()
         return OrderDetail(order.toDomain(), order.items.map { it.toDomain() }, address.toDomain())
     }
 

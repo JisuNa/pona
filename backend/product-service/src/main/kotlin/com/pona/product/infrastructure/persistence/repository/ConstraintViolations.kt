@@ -3,6 +3,7 @@ package com.pona.product.infrastructure.persistence.repository
 import com.pona.product.domain.exception.BaseException
 import com.pona.product.domain.exception.ErrorCode
 import org.hibernate.exception.ConstraintViolationException
+import org.springframework.dao.DataIntegrityViolationException
 
 private val ERROR_CODES = mapOf(
     "uk_categories_parent_id_name" to ErrorCode.DUPLICATE_CATEGORY_NAME,
@@ -19,5 +20,10 @@ private val ERROR_CODES = mapOf(
 internal fun <T> translateConstraintViolation(block: () -> T): T = try {
     block()
 } catch (e: ConstraintViolationException) {
-    throw ERROR_CODES[e.constraintName?.substringAfterLast('.')]?.let { BaseException(it) } ?: e
+    throw toBaseException(e) ?: e
+} catch (e: DataIntegrityViolationException) {
+    throw (e.cause as? ConstraintViolationException)?.let { toBaseException(it) } ?: e
 }
+
+private fun toBaseException(e: ConstraintViolationException): BaseException? =
+    ERROR_CODES[e.constraintName?.substringAfterLast('.')]?.let { BaseException(it) }

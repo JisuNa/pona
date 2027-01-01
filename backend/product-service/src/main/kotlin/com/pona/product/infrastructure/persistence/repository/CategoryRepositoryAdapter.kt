@@ -8,21 +8,19 @@ import com.pona.product.domain.repository.CategoryRepository
 import com.pona.product.infrastructure.persistence.entity.CategoryEntity
 import com.pona.product.infrastructure.persistence.entity.QCategoryEntity.Companion.categoryEntity
 import com.querydsl.jpa.impl.JPAQueryFactory
-import jakarta.persistence.EntityManager
 import org.hibernate.exception.ConstraintViolationException
 import org.springframework.stereotype.Repository
 
 @Repository
 class CategoryRepositoryAdapter(
     private val queryFactory: JPAQueryFactory,
-    private val entityManager: EntityManager,
+    private val categoryJpaRepository: CategoryJpaRepository,
 ) : CategoryRepository {
     override fun findTree(): CategoryTree =
         CategoryTree(queryFactory.selectFrom(categoryEntity).fetch().map { it.toDomain() })
 
     override fun create(input: CategoryInput): Long = translateConstraintViolation {
-        val category = CategoryEntity(input.parentId, input.name, input.sortOrder)
-        entityManager.persist(category)
+        val category = categoryJpaRepository.save(CategoryEntity(input.parentId, input.name, input.sortOrder))
         checkNotNull(category.id)
     }
 
