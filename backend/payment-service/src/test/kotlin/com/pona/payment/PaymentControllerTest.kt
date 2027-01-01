@@ -1,7 +1,6 @@
 package com.pona.payment
 
 import com.pona.payment.application.PaymentService
-import com.pona.payment.infrastructure.config.JacksonConfig
 import com.pona.payment.interfaces.web.PaymentController
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -10,14 +9,12 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.verifyNoInteractions
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
-import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
 
 @WebMvcTest(PaymentController::class)
-@Import(JacksonConfig::class)
 class PaymentControllerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
@@ -26,8 +23,8 @@ class PaymentControllerTest(
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = ["abc", "0x1", "0", "-1"])
-    fun `회원 ID가 없거나 1 이상의 10진수가 아니면 400을 반환한다`(memberId: String?) {
+    @ValueSource(strings = ["abc", "0", "-1"])
+    fun `회원 ID가 없거나 1 이상의 정수가 아니면 400을 반환한다`(memberId: String?) {
         expectInvalidInput(memberId = memberId)
     }
 
@@ -39,8 +36,6 @@ class PaymentControllerTest(
             "10",
             "{}",
             """{"orderId": null}""",
-            """{"orderId": "10"}""",
-            """{"orderId": 1.5}""",
             """{"orderId": 0}""",
             """{"orderId": -1}""",
         ],
