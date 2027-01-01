@@ -7,7 +7,7 @@ import org.springframework.boot.http.client.autoconfigure.ClientHttpRequestFacto
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
-@Configuration(proxyBeanMethods = false)
+@Configuration
 @EnableConfigurationProperties(HttpClientProperties::class)
 class HttpClientConfig {
     @Bean
