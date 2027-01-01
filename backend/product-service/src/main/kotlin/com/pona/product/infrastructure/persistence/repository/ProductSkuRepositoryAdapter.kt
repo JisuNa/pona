@@ -9,7 +9,6 @@ import com.pona.product.domain.model.ProductSkuStatus
 import com.pona.product.domain.model.ProductSkuStock
 import com.pona.product.domain.repository.ProductSkuRepository
 import com.pona.product.domain.vo.SelectedOption
-import com.pona.product.infrastructure.persistence.entity.ProductEntity
 import com.pona.product.infrastructure.persistence.entity.ProductSkuEntity
 import com.pona.product.infrastructure.persistence.entity.QBrandEntity.Companion.brandEntity
 import com.pona.product.infrastructure.persistence.entity.QProductEntity.Companion.productEntity
@@ -18,13 +17,13 @@ import com.pona.product.infrastructure.persistence.entity.QProductOptionValueEnt
 import com.pona.product.infrastructure.persistence.entity.QProductSkuEntity.Companion.productSkuEntity
 import com.pona.product.infrastructure.persistence.entity.QProductSkuOptionValue.Companion.productSkuOptionValue
 import com.querydsl.jpa.impl.JPAQueryFactory
-import jakarta.persistence.EntityManager
 import org.springframework.stereotype.Repository
 
 @Repository
 class ProductSkuRepositoryAdapter(
     private val queryFactory: JPAQueryFactory,
-    private val entityManager: EntityManager,
+    private val productJpaRepository: ProductJpaRepository,
+    private val productSkuJpaRepository: ProductSkuJpaRepository,
 ) : ProductSkuRepository {
     override fun findStocks(productId: Long?, keyword: String?, query: PageQuery): PageResult<ProductSkuStock> {
         val conditions = arrayOf(
@@ -115,8 +114,8 @@ class ProductSkuRepositoryAdapter(
     override fun create(productId: Long, sku: NewProductSku, valueIdsByGroupId: Map<Long, Long>): Long =
         translateConstraintViolation {
             val entity = ProductSkuEntity.of(sku, valueIdsByGroupId)
-            entityManager.find(ProductEntity::class.java, productId).skus.add(entity)
-            entityManager.flush()
+            productJpaRepository.findById(productId).orElseThrow().skus.add(entity)
+            productJpaRepository.flush()
             checkNotNull(entity.id)
         }
 
@@ -133,16 +132,7 @@ class ProductSkuRepositoryAdapter(
         .where(productSkuEntity.id.eq(id))
         .execute() == 1L
 
-    override fun adjustStock(id: Long, delta: Int): Boolean = entityManager
-        .createNativeQuery(
-            """
-            UPDATE product_sku SET stock = stock + :delta
-            WHERE id = :id AND stock >= -:delta AND stock <= 2147483647 - :delta
-            """,
-        )
-        .setParameter("delta", delta)
-        .setParameter("id", id)
-        .executeUpdate() == 1
+    override fun adjustStock(id: Long, delta: Int): Boolean = productSkuJpaRepository.adjustStock(id, delta) == 1
 
     private fun findOptionValueNames(ids: Set<Long>): Map<Long, String> = queryFactory
         .select(productOptionValueEntity.id, productOptionValueEntity.name)

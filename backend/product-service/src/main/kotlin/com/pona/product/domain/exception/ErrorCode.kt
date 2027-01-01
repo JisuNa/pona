@@ -14,7 +14,7 @@ enum class ErrorCode(
     CATEGORY_NOT_LEAF("하위 카테고리가 있는 카테고리에는 상품을 배정할 수 없습니다"),
     DUPLICATE_SKU_CODE("이미 사용 중인 SKU 코드입니다"),
     DUPLICATE_SKU_OPTIONS("같은 옵션 조합의 SKU가 이미 있습니다"),
-    OPTION_NAME_CONFLICT("다른 요청이 같은 옵션 이름을 저장했습니다. 다시 조회한 뒤 수정해 주세요"),
+    OPTION_NAME_CONFLICT("같은 옵션 이름이 있습니다"),
     INSUFFICIENT_STOCK("재고가 부족합니다"),
     STOCK_LIMIT_EXCEEDED("재고는 ${Int.MAX_VALUE}개를 넘을 수 없습니다"),
     INVENTORY_UNAVAILABLE("재고를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요"),

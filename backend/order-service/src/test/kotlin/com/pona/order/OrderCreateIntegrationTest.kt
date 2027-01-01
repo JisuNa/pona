@@ -3,10 +3,17 @@ package com.pona.order
 import com.pona.order.application.port.out.InventoryClient
 import com.pona.order.application.port.out.InventoryResult
 import com.pona.order.application.port.out.ProductClient
+import com.pona.order.domain.model.NewOrder
+import com.pona.order.domain.model.Order
 import com.pona.order.domain.model.OrderableSku
 import com.pona.order.domain.model.StockItem
+import com.pona.order.domain.repository.OrderRepository
+import com.pona.order.domain.vo.IdempotencyKey
 import com.pona.order.domain.vo.SelectedOption
+import com.pona.order.domain.vo.ShippingAddress
 import com.pona.order.interfaces.scheduler.OrderStockScheduler
+import jakarta.persistence.EntityManagerFactory
+import org.hibernate.SessionFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -32,6 +39,7 @@ import org.springframework.test.web.servlet.post
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.mysql.MySQLContainer
+import java.time.Instant
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
@@ -44,6 +52,8 @@ import java.util.concurrent.TimeUnit
 class OrderCreateIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val jdbcTemplate: JdbcTemplate,
+    @Autowired private val orderRepository: OrderRepository,
+    @Autowired private val entityManagerFactory: EntityManagerFactory,
 ) {
     @MockitoBean
     private lateinit var productClient: ProductClient
@@ -99,6 +109,29 @@ class OrderCreateIntegrationTest(
 
         assertEquals(2, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM order_item", Int::class.java))
         assertEquals(3, insertCount() - before)
+    }
+
+    @Test
+    fun `주문을 저장할 때 조회 없이 주문, 상품, 배송지 INSERT만 실행한다`() {
+        val order = Order.of(
+            1,
+            IdempotencyKey.of(KEY),
+            NewOrder(
+                listOf(NewOrder.Item(42, 2, 18000), NewOrder.Item(7, 1, 5000)),
+                ShippingAddress("홍길동", "010-0000-0000", "04524", "서울특별시 중구 세종대로 110", null),
+            ),
+            listOf(sku(42, 18000), sku(7, 5000)),
+            Instant.now(),
+        )
+        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        statistics.isStatisticsEnabled = true
+        try {
+            statistics.clear()
+            orderRepository.save(order)
+            assertEquals(3, statistics.prepareStatementCount)
+        } finally {
+            statistics.isStatisticsEnabled = false
+        }
     }
 
     @Test

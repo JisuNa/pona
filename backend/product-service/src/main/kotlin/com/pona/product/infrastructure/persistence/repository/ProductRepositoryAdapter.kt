@@ -29,13 +29,12 @@ import jakarta.persistence.EntityManager
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.support.PageableExecutionUtils
 import org.springframework.stereotype.Repository
-import tools.jackson.databind.json.JsonMapper
 
 @Repository
 class ProductRepositoryAdapter(
     private val queryFactory: JPAQueryFactory,
     private val entityManager: EntityManager,
-    private val jsonMapper: JsonMapper,
+    private val productJpaRepository: ProductJpaRepository,
 ) : ProductRepository {
     override fun findOnSaleByKeyword(keyword: String, sort: ProductSort, query: PageQuery): PageResult<ProductSummary> =
         findOnSale(productEntity.name.contains(keyword), sort, query)
@@ -98,21 +97,6 @@ class ProductRepositoryAdapter(
         .where(productEntity.categoryId.eq(categoryId))
         .fetchFirst() != null
 
-    override fun findOptionNameKeys(names: List<String>): List<Int> = entityManager
-        .createNativeQuery(
-            """
-            SELECT DENSE_RANK() OVER (ORDER BY t.name)
-            FROM JSON_TABLE(:names, '$[*]' COLUMNS (
-                position FOR ORDINALITY,
-                name VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci PATH '$'
-            )) t
-            ORDER BY t.position
-            """,
-        )
-        .setParameter("names", jsonMapper.writeValueAsString(names))
-        .resultList
-        .map { (it as Number).toInt() }
-
     override fun create(product: NewProduct): Long = translateConstraintViolation {
         val groups = product.optionGroups.map { group ->
             ProductOptionGroupEntity(
@@ -129,14 +113,14 @@ class ProductRepositoryAdapter(
             product.status,
             groups.toMutableList(),
         )
-        entityManager.persist(entity)
+        productJpaRepository.save(entity)
         product.skus.forEach { sku ->
             val valueIdsByGroupId = groups.zip(sku.optionValues).associate { (group, name) ->
                 checkNotNull(group.id) to checkNotNull(group.values.first { it.name == name }.id)
             }
             entity.skus.add(ProductSkuEntity.of(sku.sku, valueIdsByGroupId))
         }
-        entityManager.flush()
+        productJpaRepository.flush()
         checkNotNull(entity.id)
     }
 
