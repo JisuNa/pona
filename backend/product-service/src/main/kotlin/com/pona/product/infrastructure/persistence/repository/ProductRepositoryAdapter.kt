@@ -29,14 +29,12 @@ import jakarta.persistence.EntityManager
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.support.PageableExecutionUtils
 import org.springframework.stereotype.Repository
-import tools.jackson.databind.json.JsonMapper
 
 @Repository
 class ProductRepositoryAdapter(
     private val queryFactory: JPAQueryFactory,
     private val entityManager: EntityManager,
     private val productJpaRepository: ProductJpaRepository,
-    private val jsonMapper: JsonMapper,
 ) : ProductRepository {
     override fun findOnSaleByKeyword(keyword: String, sort: ProductSort, query: PageQuery): PageResult<ProductSummary> =
         findOnSale(productEntity.name.contains(keyword), sort, query)
@@ -98,9 +96,6 @@ class ProductRepositoryAdapter(
         .from(productEntity)
         .where(productEntity.categoryId.eq(categoryId))
         .fetchFirst() != null
-
-    override fun findOptionNameKeys(names: List<String>): List<Int> =
-        productJpaRepository.findOptionNameKeys(jsonMapper.writeValueAsString(names)).map { it.toInt() }
 
     override fun create(product: NewProduct): Long = translateConstraintViolation {
         val groups = product.optionGroups.map { group ->

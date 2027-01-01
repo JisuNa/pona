@@ -24,8 +24,6 @@ interface ProductRepository {
 
     fun existsByCategoryId(categoryId: Long): Boolean
 
-    fun findOptionNameKeys(names: List<String>): List<Int>
-
     fun create(product: NewProduct): Long
 
     fun updateInfo(id: Long, info: ProductInfo): Boolean

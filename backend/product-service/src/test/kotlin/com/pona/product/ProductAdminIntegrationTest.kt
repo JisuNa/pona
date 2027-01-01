@@ -106,10 +106,7 @@ class ProductAdminIntegrationTest(
             "\"HIDDEN\"" to "\"STOPPED\"",
             "\"HIDDEN\"" to "1",
             "\"용량\"" to "\"${"가".repeat(51)}\"",
-            "\"용량\"" to "\"색상\"",
             "\"50ml\"}, {" to "\"50ml\"}, null, {",
-            "\"10ml\"}" to "\"10ml\"}, {\"name\": \"50ML\"}",
-            "\"10ml\"}" to "\"10ml\"}, {\"name\": \"５０ｍｌ\"}",
             "https://img" to "http://img",
             "https://img.example.com/2.png" to "https://",
             "https://img.example.com/cushion.webp" to "http://img.example.com/cushion.webp",
@@ -119,7 +116,6 @@ class ProductAdminIntegrationTest(
             "\"cushion-a\"" to "\"\"",
             "\"cushion-a\"" to "1",
             "\"용량\"" to "\" \"",
-            "\"10ml\"}" to "\"10ml\"}, {\"name\": \" 50ml \"}",
             "\"cushion-a\"" to "\"${"ß".repeat(26)}\"",
             "18000" to "0",
             "18000" to "1.5",
@@ -145,6 +141,19 @@ class ProductAdminIntegrationTest(
             product("null", "[$sku]"),
             product("[]", "[null]"),
         ).forEach { create(it).expectInvalid() }
+        assertEquals(0, count("product"))
+    }
+
+    @Test
+    fun `상품 등록에서 옵션 이름이 겹치면 409이고 아무것도 저장하지 않는다`() {
+        listOf(
+            "\"용량\"" to "\"색상\"",
+            "\"10ml\"}" to "\"10ml\"}, {\"name\": \"50ML\"}",
+            "\"10ml\"}" to "\"10ml\"}, {\"name\": \"５０ｍｌ\"}",
+            "\"10ml\"}" to "\"10ml\"}, {\"name\": \" 50ml \"}",
+        ).forEach { (from, to) ->
+            create(PRODUCT.replaceFirst(from, to)).expectError(409, "OPTION_NAME_CONFLICT")
+        }
         assertEquals(0, count("product"))
     }
 
@@ -350,7 +359,7 @@ class ProductAdminIntegrationTest(
     }
 
     @Test
-    fun `옵션 식별자가 빠지거나 겹치거나 다른 옵션의 것이거나 이름이 충돌하면 400이다`() {
+    fun `옵션 식별자가 빠지거나 겹치거나 다른 옵션의 것이면 400, 이름이 충돌하면 409이다`() {
         val id = create().id()
         val (size, color) = optionGroups(id)
         val (s1, s2) = size.second
@@ -369,18 +378,19 @@ class ProductAdminIntegrationTest(
             "$sizeGroup, ${group(color.first, "색상", c1 to "02호", c1 to "01호")}",
             "$sizeGroup, ${group(color.first, "색상", c1 to "02호", c2 to "01호", c2 to "03호")}",
             "$sizeGroup, ${group(color.first, "색상", c1 to "02호", s1 to "01호")}",
-            "$sizeGroup, ${group(color.first, "용량", c1 to "02호", c2 to "01호")}",
-            "$sizeGroup, ${group(color.first, "색상", c1 to "01호", c2 to "01호")}",
-            "$sizeGroup, ${group(color.first, "색상", c1 to "01호", c2 to "02호")}",
-            "$sizeGroup, ${group(color.first, "색상", c1 to "02호", c2 to "03호", null to "01호")}",
-            "$sizeGroup, ${group(color.first, "색상", c1 to "02호", c2 to "Café", null to "CAFE")}",
-            "${group(size.first, "용량", s1 to "10ML", s2 to "20ml")}, $colorGroup",
-            "${group(size.first, "색상", s1 to "50ml", s2 to "10ml")}, ${group(color.first, "용량", c1 to "02호", c2 to "01호")}",
             "${group(size.first, "", s1 to "50ml", s2 to "10ml")}, $colorGroup",
             "$sizeGroup, null",
             "$sizeGroup, ${colorGroup.replace("\"id\": ${color.first}, ", "")}",
         ).forEach { updateOptions(id, "[$it]").expectInvalid() }
         updateOptions(id, "null").expectInvalid()
+        listOf(
+            "$sizeGroup, ${group(color.first, "용량", c1 to "02호", c2 to "01호")}",
+            "$sizeGroup, ${group(color.first, "색상", c1 to "01호", c2 to "01호")}",
+            "$sizeGroup, ${group(color.first, "색상", c1 to "01호", c2 to "02호")}",
+            "$sizeGroup, ${group(color.first, "색상", c1 to "02호", c2 to "Café", null to "CAFE")}",
+            "${group(size.first, "용량", s1 to "10ML", s2 to "20ml")}, $colorGroup",
+            "${group(size.first, "색상", s1 to "50ml", s2 to "10ml")}, ${group(color.first, "용량", c1 to "02호", c2 to "01호")}",
+        ).forEach { updateOptions(id, "[$it]").expectError(409, "OPTION_NAME_CONFLICT") }
         assertEquals(listOf(size, color), optionGroups(id))
         updateOptions(id, "[$sizeGroup, $colorGroup]").andExpect { status { isOk() } }
     }
