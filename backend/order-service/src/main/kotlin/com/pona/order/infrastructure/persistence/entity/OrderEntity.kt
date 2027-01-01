@@ -40,6 +40,9 @@ class OrderEntity(
     var id: Long? = null
         protected set
 
+    var paymentId: Long? = null
+        protected set
+
     @Column(insertable = false, updatable = false)
     var updatedAt: Instant? = null
         protected set
