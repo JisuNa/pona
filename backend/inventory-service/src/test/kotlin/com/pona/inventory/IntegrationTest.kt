@@ -82,7 +82,7 @@ abstract class IntegrationTest {
         val mysql: MySQLContainer = MySQLContainer("mysql:8.4.13")
             .withDatabaseName("inventory")
             .withUsername("root")
-            .withCommand("--innodb-lock-wait-timeout=1")
+            .withCommand("--innodb-lock-wait-timeout=5")
             .apply { start() }
     }
 }
