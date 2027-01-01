@@ -20,6 +20,7 @@ class InventoryRepositoryAdapter(
     override fun saveIfAbsent(skuId: Long, quantity: Int): Boolean =
         inventoryJpaRepository.saveIfAbsent(skuId, quantity) == 1
 
+    // TODO: 재고 차감 정책 변경 예정
     override fun findInitialQuantity(skuId: Long): Int =
         inventoryChangeJpaRepository.findFirstBySkuIdAndReason(skuId, InventoryChange.Reason.INITIAL).quantityChange
 
