@@ -3,6 +3,7 @@ package com.pona.payment.infrastructure.persistence.entity
 import com.pona.payment.domain.model.Payment
 import com.pona.payment.domain.model.PaymentStatus
 import com.pona.payment.domain.model.PgProvider
+import com.pona.payment.domain.vo.MemberId
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -42,7 +43,7 @@ class PaymentEntity(
     fun toDomain(): Payment = Payment(
         id,
         orderId,
-        memberId,
+        MemberId(memberId),
         pgProvider,
         UUID.fromString(pgOrderId),
         amount,
@@ -54,7 +55,7 @@ class PaymentEntity(
     companion object {
         fun from(payment: Payment): PaymentEntity = PaymentEntity(
             payment.orderId,
-            payment.memberId,
+            payment.memberId.value,
             payment.pgProvider,
             payment.pgOrderId.toString(),
             payment.amount,

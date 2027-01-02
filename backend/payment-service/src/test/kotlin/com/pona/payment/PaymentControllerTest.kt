@@ -68,6 +68,18 @@ class PaymentControllerTest(
     }
 
     @Test
+    fun `승인 요청의 금액이 1보다 작으면 어떤 값이 잘못됐는지 알려 준다`() {
+        mockMvc.post(CONFIRM_PATH) {
+            header("X-Member-Id", "7")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"paymentKey": "key", "amount": 0}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("amount 값은 1 이상이어야 합니다") }
+        }
+    }
+
+    @Test
     fun `승인 요청의 토스 주문번호가 UUID가 아니면 400을 반환한다`() {
         expectInvalidInput(path = "/payments/abc/confirm", body = CONFIRM_BODY)
     }

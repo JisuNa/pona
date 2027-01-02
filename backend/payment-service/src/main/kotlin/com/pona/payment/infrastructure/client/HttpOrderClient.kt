@@ -7,6 +7,7 @@ import com.pona.payment.domain.model.Order
 import com.pona.payment.domain.model.OrderStatus
 import com.pona.payment.domain.model.PaymentStartResult
 import com.pona.payment.domain.model.PaymentStatus
+import com.pona.payment.domain.vo.MemberId
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
@@ -26,8 +27,8 @@ class HttpOrderClient(
 ) : OrderClient {
     private val restClient = restClientBuilder.baseUrl(url).build()
 
-    override fun getOrder(memberId: Long, orderId: Long): Order = try {
-        val order = restClient.get().uri(ORDER_PATH, orderId).header(MEMBER_ID_HEADER, memberId.toString())
+    override fun getOrder(memberId: MemberId, orderId: Long): Order = try {
+        val order = restClient.get().uri(ORDER_PATH, orderId).header(MEMBER_ID_HEADER, memberId.value.toString())
             .retrieve().body<OrderResponse>()?.data
             ?: throw RestClientException("주문 응답 본문이 없습니다")
         if (order.id != orderId) throw RestClientException("요청과 다른 주문 ${order.id}이 응답되었습니다")

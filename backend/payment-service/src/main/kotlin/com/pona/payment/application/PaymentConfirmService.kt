@@ -10,6 +10,7 @@ import com.pona.payment.domain.model.PaymentConfirmResult
 import com.pona.payment.domain.model.PaymentStartResult
 import com.pona.payment.domain.model.PaymentStatus
 import com.pona.payment.domain.repository.PaymentRepository
+import com.pona.payment.domain.vo.MemberId
 import org.springframework.stereotype.Service
 import java.util.UUID
 
@@ -19,7 +20,7 @@ class PaymentConfirmService(
     private val pgClient: PgClient,
     private val paymentRepository: PaymentRepository,
 ) {
-    fun confirmPayment(memberId: Long, pgOrderId: UUID, paymentKey: String, amount: Long): Payment {
+    fun confirmPayment(memberId: MemberId, pgOrderId: UUID, paymentKey: String, amount: Long): Payment {
         val payment = getPayment(pgOrderId)
         if (payment.memberId != memberId) throw BaseException(ErrorCode.PAYMENT_NOT_FOUND)
         if (payment.amount != amount) throw BaseException(ErrorCode.PAYMENT_AMOUNT_MISMATCH)
