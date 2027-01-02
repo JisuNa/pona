@@ -6,10 +6,13 @@ import com.pona.order.application.port.out.InventoryClient
 import com.pona.order.application.port.out.InventoryResult
 import com.pona.order.domain.model.OrderStatus
 import com.pona.order.domain.model.PageQuery
+import com.pona.order.domain.model.PaymentResult
 import com.pona.order.domain.repository.OrderRepository
 import com.pona.order.interfaces.scheduler.OrderStockScheduler
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -26,6 +29,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -43,6 +47,7 @@ import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.Callable
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -325,6 +330,22 @@ class OrderPaymentIntegrationTest(
             CompletableFuture.runAsync { jdbcTemplate.update("UPDATE `order` SET status = 'PENDING_PAYMENT'") }
                 .get(10, TimeUnit.SECONDS)
             orderPaymentService.startPayment(1, 71)
+        }
+
+        assertEquals("CONFIRMING 71", savedOrder())
+    }
+
+    @Test
+    fun `잠금을 2초 안에 얻지 못하면 주문을 바꾸지 않고 실패한다`() {
+        addOrder("CONFIRMING", 71)
+
+        transactionTemplate.executeWithoutResult {
+            jdbcTemplate.queryForList("SELECT id FROM `order` WHERE id = 1 FOR UPDATE")
+            val failure = assertThrows(ExecutionException::class.java) {
+                CompletableFuture.runAsync { orderPaymentService.applyPaymentResult(1, 71, PaymentResult.DONE) }
+                    .get(3, TimeUnit.SECONDS)
+            }
+            assertInstanceOf(CannotAcquireLockException::class.java, failure.cause)
         }
 
         assertEquals("CONFIRMING 71", savedOrder())
