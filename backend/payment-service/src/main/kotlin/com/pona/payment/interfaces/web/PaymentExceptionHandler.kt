@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.HttpMediaTypeNotSupportedException
+import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingRequestHeaderException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -17,12 +18,26 @@ class PaymentExceptionHandler {
     @ExceptionHandler
     fun handle(e: BaseException): ResponseEntity<ErrorResponse> {
         val status = when (e.errorCode) {
-            ErrorCode.INVALID_INPUT -> HttpStatus.BAD_REQUEST
-            ErrorCode.ORDER_NOT_FOUND -> HttpStatus.NOT_FOUND
-            ErrorCode.ORDER_NOT_PAYABLE -> HttpStatus.CONFLICT
+            ErrorCode.INVALID_INPUT,
+            ErrorCode.PAYMENT_AMOUNT_MISMATCH,
+            -> HttpStatus.BAD_REQUEST
+            ErrorCode.ORDER_NOT_FOUND,
+            ErrorCode.PAYMENT_NOT_FOUND,
+            -> HttpStatus.NOT_FOUND
+            ErrorCode.ORDER_NOT_PAYABLE,
+            ErrorCode.PAYMENT_KEY_CONFLICT,
+            ErrorCode.PAYMENT_IN_PROGRESS,
+            -> HttpStatus.CONFLICT
             ErrorCode.ORDER_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE
         }
         return ResponseEntity.status(status).body(ErrorResponse(e.errorCode.name, e.message, status.value()))
+    }
+
+    @ExceptionHandler
+    fun handle(e: MethodArgumentNotValidException): ResponseEntity<ErrorResponse> {
+        val status = HttpStatus.BAD_REQUEST
+        val message = e.bindingResult.fieldErrors.joinToString(", ") { it.defaultMessage.orEmpty() }
+        return ResponseEntity.status(status).body(ErrorResponse(ErrorCode.INVALID_INPUT.name, message, status.value()))
     }
 
     @ExceptionHandler

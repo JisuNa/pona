@@ -26,10 +26,11 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.mysql.MySQLContainer
 import java.net.InetSocketAddress
+import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
-@SpringBootTest
+@SpringBootTest(properties = ["TOSS_SECRET_KEY=test_sk"])
 @AutoConfigureMockMvc
 @Testcontainers
 class PaymentPrepareIntegrationTest(
@@ -71,6 +72,7 @@ class PaymentPrepareIntegrationTest(
         assertEquals(10L, (payment["order_id"] as Number).toLong())
         assertEquals(7L, (payment["member_id"] as Number).toLong())
         assertEquals("TOSS", payment["pg_provider"])
+        assertEquals(7, UUID.fromString(payment["pg_order_id"] as String).version())
         assertEquals(39000L, (payment["amount"] as Number).toLong())
         assertEquals("READY", payment["status"])
     }
