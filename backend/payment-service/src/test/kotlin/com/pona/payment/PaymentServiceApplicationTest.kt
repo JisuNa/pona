@@ -10,7 +10,7 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.mysql.MySQLContainer
 
-@SpringBootTest
+@SpringBootTest(properties = ["TOSS_SECRET_KEY=test_sk"])
 @Testcontainers
 class PaymentServiceApplicationTest(
     @Autowired private val jdbcTemplate: JdbcTemplate,

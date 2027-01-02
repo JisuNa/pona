@@ -17,9 +17,16 @@ class PaymentExceptionHandler {
     @ExceptionHandler
     fun handle(e: BaseException): ResponseEntity<ErrorResponse> {
         val status = when (e.errorCode) {
-            ErrorCode.INVALID_INPUT -> HttpStatus.BAD_REQUEST
-            ErrorCode.ORDER_NOT_FOUND -> HttpStatus.NOT_FOUND
-            ErrorCode.ORDER_NOT_PAYABLE -> HttpStatus.CONFLICT
+            ErrorCode.INVALID_INPUT,
+            ErrorCode.PAYMENT_AMOUNT_MISMATCH,
+            -> HttpStatus.BAD_REQUEST
+            ErrorCode.ORDER_NOT_FOUND,
+            ErrorCode.PAYMENT_NOT_FOUND,
+            -> HttpStatus.NOT_FOUND
+            ErrorCode.ORDER_NOT_PAYABLE,
+            ErrorCode.PAYMENT_KEY_CONFLICT,
+            ErrorCode.PAYMENT_IN_PROGRESS,
+            -> HttpStatus.CONFLICT
             ErrorCode.ORDER_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE
         }
         return ResponseEntity.status(status).body(ErrorResponse(e.errorCode.name, e.message, status.value()))

@@ -29,7 +29,7 @@ import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
-@SpringBootTest
+@SpringBootTest(properties = ["TOSS_SECRET_KEY=test_sk"])
 @AutoConfigureMockMvc
 @Testcontainers
 class PaymentPrepareIntegrationTest(

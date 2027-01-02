@@ -9,6 +9,9 @@ data class Payment(
     val pgOrderId: UUID,
     val amount: Long,
     val status: PaymentStatus,
+    val id: Long? = null,
+    val pgPaymentKey: String? = null,
+    val failureCode: String? = null,
 ) {
     companion object {
         fun of(orderId: Long, memberId: Long, amount: Long): Payment =

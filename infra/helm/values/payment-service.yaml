@@ -9,6 +9,11 @@ env:
       secretKeyRef:
         name: pona-secrets
         key: PAYMENT_MYSQL_PASSWORD
+  - name: TOSS_SECRET_KEY
+    valueFrom:
+      secretKeyRef:
+        name: pona-secrets
+        key: TOSS_SECRET_KEY
 livenessProbe:
   httpGet:
     path: /actuator/health/liveness

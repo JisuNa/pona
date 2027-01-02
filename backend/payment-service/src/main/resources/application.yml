@@ -12,6 +12,7 @@ spring:
     clients:
       connect-timeout: 1s
       read-timeout: 3s
+      redirects: dont-follow
   jpa:
     open-in-view: false
     hibernate:
@@ -19,6 +20,11 @@ spring:
 
 order:
   url: ${ORDER_SERVICE_URL:http://order-service:8080}
+
+toss:
+  url: https://api.tosspayments.com
+  secret-key: ${TOSS_SECRET_KEY}
+  read-timeout: 60s
 
 http-client:
   max-connections: 10
