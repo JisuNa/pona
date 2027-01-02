@@ -22,6 +22,9 @@ class OrderExceptionHandler {
             ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
             ErrorCode.SKU_UNAVAILABLE,
             ErrorCode.PRICE_CHANGED,
+            ErrorCode.PAYMENT_START_RETRY,
+            ErrorCode.PAYMENT_START_REJECTED,
+            ErrorCode.PAYMENT_RESULT_CONFLICT,
             -> HttpStatus.CONFLICT
             ErrorCode.PRODUCT_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE
         }

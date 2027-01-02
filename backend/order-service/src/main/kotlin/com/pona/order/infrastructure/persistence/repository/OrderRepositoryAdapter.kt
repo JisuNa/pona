@@ -4,6 +4,7 @@ import com.pona.order.domain.exception.DuplicateOrderException
 import com.pona.order.domain.model.Order
 import com.pona.order.domain.model.OrderDetail
 import com.pona.order.domain.model.OrderListItem
+import com.pona.order.domain.model.OrderPayment
 import com.pona.order.domain.model.OrderStatus
 import com.pona.order.domain.model.OrderSummary
 import com.pona.order.domain.model.PageQuery
@@ -19,6 +20,7 @@ import com.querydsl.core.Tuple
 import com.querydsl.core.types.dsl.Expressions
 import com.querydsl.jpa.JPAExpressions
 import com.querydsl.jpa.impl.JPAQueryFactory
+import jakarta.persistence.LockModeType
 import org.hibernate.exception.ConstraintViolationException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Repository
@@ -72,6 +74,21 @@ class OrderRepositoryAdapter(
         .fetchOne()
         ?.let { toDetail(it) }
 
+    override fun findPaymentForUpdate(id: Long): OrderPayment? = queryFactory
+        .select(orderEntity.status, orderEntity.paymentId, orderEntity.paymentExpiresAt)
+        .from(orderEntity)
+        .where(orderEntity.id.eq(id))
+        .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+        .fetchOne()
+        ?.let {
+            OrderPayment(
+                id,
+                checkNotNull(it.get(orderEntity.status)),
+                it.get(orderEntity.paymentId),
+                checkNotNull(it.get(orderEntity.paymentExpiresAt)),
+            )
+        }
+
     override fun findStockItems(id: Long): List<StockItem> = queryFactory.select(item.skuId, item.quantity)
         .from(orderEntity)
         .join(orderEntity.items, item)
@@ -122,6 +139,15 @@ class OrderRepositoryAdapter(
             expiresAfter?.let { orderEntity.paymentExpiresAt.gt(it) },
         )
         .execute() == 1L
+
+    @Transactional
+    override fun updatePayment(payment: OrderPayment) {
+        queryFactory.update(orderEntity)
+            .set(orderEntity.status, payment.status)
+            .set(orderEntity.paymentId, payment.paymentId)
+            .where(orderEntity.id.eq(payment.orderId))
+            .execute()
+    }
 
     @Transactional
     override fun updateExpiredToRestorePending(id: Long, now: Instant): Boolean = queryFactory.update(orderEntity)
