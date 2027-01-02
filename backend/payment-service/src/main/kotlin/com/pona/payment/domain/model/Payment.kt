@@ -1,6 +1,9 @@
 package com.pona.payment.domain.model
 
 import java.util.UUID
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlin.uuid.toJavaUuid
 
 data class Payment(
     val id: Long?,
@@ -14,7 +17,8 @@ data class Payment(
     val failureCode: String? = null,
 ) {
     companion object {
+        @OptIn(ExperimentalUuidApi::class)
         fun of(orderId: Long, memberId: Long, amount: Long): Payment =
-            Payment(null, orderId, memberId, PgProvider.TOSS, UUID.randomUUID(), amount, PaymentStatus.READY)
+            Payment(null, orderId, memberId, PgProvider.TOSS, Uuid.generateV7().toJavaUuid(), amount, PaymentStatus.READY)
     }
 }
