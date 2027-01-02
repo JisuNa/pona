@@ -13,6 +13,9 @@ spring:
       connect-timeout: 1s
       read-timeout: 3s
       redirects: dont-follow
+  jackson:
+    deserialization:
+      accept-float-as-int: false
   jpa:
     open-in-view: false
     hibernate:

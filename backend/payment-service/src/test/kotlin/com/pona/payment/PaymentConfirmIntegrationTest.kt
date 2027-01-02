@@ -435,6 +435,7 @@ class PaymentConfirmIntegrationTest(
             "\"$PAYMENT_KEY\" | \"other-key\"",
             "\"orderId\": \" | \"orderId\": \"x",
             "41000 | 40999",
+            "41000 | 41000.9",
             "\"$APPROVED_AT\" | null",
             "\"$APPROVED_AT\" | \"not-date\"",
             "\"lastTransactionKey\" | \"missing\"",

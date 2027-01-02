@@ -113,6 +113,7 @@ class PaymentControllerTest(
             """{"paymentKey": "key", "amount": null}""",
             """{"paymentKey": "key", "amount": 0}""",
             """{"paymentKey": "key", "amount": -1}""",
+            """{"paymentKey": "key", "amount": 1.9}""",
         )
     }
 }
