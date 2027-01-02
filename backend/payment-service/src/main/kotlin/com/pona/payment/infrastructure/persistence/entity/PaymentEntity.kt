@@ -10,8 +10,6 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
-import org.hibernate.annotations.JdbcTypeCode
-import org.hibernate.type.SqlTypes
 import java.time.Instant
 import java.util.UUID
 
@@ -21,12 +19,10 @@ class PaymentEntity(
     val orderId: Long,
     val memberId: Long,
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
     val pgProvider: PgProvider,
     val pgOrderId: String,
     val amount: Long,
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
     val status: PaymentStatus,
 ) {
     @Id
