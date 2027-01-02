@@ -40,13 +40,13 @@ class PaymentEntity(
         protected set
 
     fun toDomain(): Payment = Payment(
+        id,
         orderId,
         memberId,
         pgProvider,
         UUID.fromString(pgOrderId),
         amount,
         status,
-        id,
         pgPaymentKey,
         failureCode,
     )
